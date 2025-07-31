@@ -1,12 +1,14 @@
+'use client';
+
 import { db } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 export interface Student {
     id?: string;
     name: string;
     group: string;
-    accessCode?: string;
-    createdAt?: any;
+    accessCode: string;
+    createdAt: Timestamp;
 }
 
 // Function to generate a random access code
@@ -22,10 +24,10 @@ const generateAccessCode = (): string => {
 // Add a new student to Firestore
 export const addStudent = async (studentData: { name: string; group: string }): Promise<Student> => {
     const accessCode = generateAccessCode();
-    const studentWithCode: Student = {
+    const studentWithCode = {
         ...studentData,
         accessCode: accessCode,
-        createdAt: serverTimestamp(),
+        createdAt: Timestamp.now(),
     };
     const docRef = await addDoc(collection(db, 'students'), studentWithCode);
     return { id: docRef.id, ...studentWithCode };
@@ -38,7 +40,7 @@ export const getStudents = async (): Promise<Student[]> => {
     querySnapshot.forEach((doc) => {
         students.push({ id: doc.id, ...doc.data() } as Student);
     });
-    return students;
+    return students.sort((a, b) => a.name.localeCompare(b.name));
 };
 
 // Delete a student from Firestore

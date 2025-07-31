@@ -74,8 +74,6 @@ export default function StudentsPage() {
     }
     try {
         const newStudent = await addStudent({ name: newStudentName, group: newStudentGroup });
-        // Instead of just adding, we refetch the whole list to get the server-generated fields.
-        // Or we can just add the new student to the list locally.
         setStudents(prev => [...prev, newStudent].sort((a,b) => a.name.localeCompare(b.name)));
         toast({
             title: "نجاح",
@@ -209,5 +207,3 @@ export default function StudentsPage() {
     </Card>
   );
 }
-
-    
