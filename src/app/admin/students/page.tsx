@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,25 +41,25 @@ export default function StudentsPage() {
   const [newStudentGroup, setNewStudentGroup] = useState('');
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        const studentsList = await getStudents();
-        setStudents(studentsList);
-      } catch (error) {
-        console.error("Error fetching students:", error);
-        toast({
-            title: "خطأ",
-            description: "فشل في تحميل قائمة الطلاب.",
-            variant: "destructive",
-        })
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchStudents();
+  const fetchStudents = useCallback(async () => {
+    try {
+      const studentsList = await getStudents();
+      setStudents(studentsList);
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      toast({
+          title: "خطأ",
+          description: "فشل في تحميل قائمة الطلاب.",
+          variant: "destructive",
+      })
+    } finally {
+      setLoading(false);
+    }
   }, [toast]);
+
+  useEffect(() => {
+    fetchStudents();
+  }, [fetchStudents]);
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
