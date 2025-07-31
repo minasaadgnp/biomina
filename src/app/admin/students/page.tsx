@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +33,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { addStudent, getStudents, deleteStudent, Student } from '@/services/students';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { format } from 'date-fns';
+
 
 export default function StudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -82,7 +86,7 @@ export default function StudentsPage() {
         setNewStudentName('');
         setNewStudentGroup('');
         setDialogOpen(false);
-        fetchStudents(); // Re-fetch students to get the latest list including the new one
+        fetchStudents();
     } catch(error) {
         console.error("Error adding student: ", error);
         toast({
@@ -98,7 +102,6 @@ export default function StudentsPage() {
 
     try {
         await deleteStudent(id);
-        // Optimistically update UI or re-fetch
         setStudents(prev => prev.filter(s => s.id !== id));
         toast({
             title: "نجاح",
@@ -111,7 +114,6 @@ export default function StudentsPage() {
             description: "حدث خطأ أثناء حذف الطالب.",
             variant: "destructive",
         })
-        // Optionally re-fetch to sync state if optimistic update is not preferred
         fetchStudents();
     }
   }
@@ -162,12 +164,11 @@ export default function StudentsPage() {
             <Table>
             <TableHeader>
                 <TableRow>
-                <TableHead>الطالب</TableHead>
+                <TableHead className="w-[300px]">الطالب</TableHead>
                 <TableHead>المجموعة</TableHead>
                 <TableHead>رمز الوصول</TableHead>
-                <TableHead>
-                    <span className="sr-only">الإجراءات</span>
-                </TableHead>
+                <TableHead>تاريخ الإضافة</TableHead>
+                <TableHead className="text-right">الإجراءات</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -175,7 +176,10 @@ export default function StudentsPage() {
                 <TableRow key={student.id}>
                     <TableCell>
                     <div className="flex items-center gap-3">
-                        <img src={`https://placehold.co/40x40.png?text=${student.name.substring(0,2)}`} alt={student.name} className="h-8 w-8 rounded-full" />
+                        <Avatar>
+                            <AvatarImage src={`https://placehold.co/40x40/FFFFFF/000000.png?text=${student.name.substring(0,2)}`} alt={student.name} data-ai-hint="student avatar" />
+                            <AvatarFallback>{student.name.substring(0,2)}</AvatarFallback>
+                        </Avatar>
                         <span className="font-medium">{student.name}</span>
                     </div>
                     </TableCell>
@@ -186,6 +190,9 @@ export default function StudentsPage() {
                     <span className="font-mono text-sm">{student.accessCode}</span>
                     </TableCell>
                     <TableCell>
+                      {student.createdAt ? format(student.createdAt.toDate(), 'PPP') : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-right">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
