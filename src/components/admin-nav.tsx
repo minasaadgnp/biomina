@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { href: '/admin', label: 'لوحة التحكم', icon: LayoutDashboard },
+  { href: '/admin/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
   { href: '/admin/students', label: 'الطلاب', icon: Users },
   { href: '/admin/curriculum', label: 'المنهج', icon: BookCopy },
   { href: '/admin/questions', label: 'بنك الأسئلة', icon: ClipboardList },
@@ -33,7 +33,7 @@ export function AdminNav() {
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))}
+            isActive={pathname === item.href || (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))}
             tooltip={item.label}
           >
             <a href={item.href}>

@@ -10,7 +10,7 @@ export function middleware(request: NextRequest) {
 
   // Redirect /dashboard to /admin/dashboard for backwards compatibility
   if (pathname.startsWith('/dashboard')) {
-    return NextResponse.redirect(new URL('/admin', request.url))
+    return NextResponse.redirect(new URL('/admin/dashboard', request.url))
   }
 
   if (pathname === '/student') {

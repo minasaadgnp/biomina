@@ -7,7 +7,7 @@ import { Search } from 'lucide-react';
 import { Input } from './ui/input';
 
 const getTitle = (pathname: string) => {
-  if (pathname === '/admin') return 'لوحة التحكم';
+  if (pathname.startsWith('/admin/dashboard')) return 'لوحة التحكم';
   if (pathname.startsWith('/admin/students')) return 'إدارة الطلاب';
   if (pathname.startsWith('/admin/curriculum')) return 'خريطة المنهج';
   if (pathname.startsWith('/admin/questions')) return 'بنك الأسئلة';
