@@ -1,14 +1,14 @@
 'use client';
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp, Timestamp, query, orderBy } from 'firebase/firestore';
 
 export interface Student {
     id?: string;
     name: string;
     group: string;
     accessCode: string;
-    createdAt?: Timestamp;
+    createdAt: Timestamp; // Made createdAt non-optional as Firestore will always return it
 }
 
 // Function to generate a random access code
@@ -23,22 +23,29 @@ const generateAccessCode = (): string => {
 
 // Add a new student to Firestore
 export const addStudent = async (studentData: { name: string; group: string }): Promise<void> => {
-    const accessCode = generateAccessCode();
-    await addDoc(collection(db, 'students'), {
-        ...studentData,
-        accessCode: accessCode,
-        createdAt: serverTimestamp(),
-    });
+    try {
+        const accessCode = generateAccessCode();
+        await addDoc(collection(db, 'students'), {
+            ...studentData,
+            accessCode: accessCode,
+            createdAt: serverTimestamp(),
+        });
+    } catch (error) {
+        console.error("Error adding document: ", error);
+        throw new Error("Could not add student to the database.");
+    }
 };
 
-// Get all students from Firestore
+// Get all students from Firestore, ordered by creation date
 export const getStudents = async (): Promise<Student[]> => {
-    const querySnapshot = await getDocs(collection(db, 'students'));
+    const studentsRef = collection(db, 'students');
+    const q = query(studentsRef, orderBy("createdAt", "desc"));
+    const querySnapshot = await getDocs(q);
     const students: Student[] = [];
     querySnapshot.forEach((doc) => {
         students.push({ id: doc.id, ...doc.data() } as Student);
     });
-    return students.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    return students;
 };
 
 // Delete a student from Firestore

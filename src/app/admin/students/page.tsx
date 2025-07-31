@@ -47,10 +47,11 @@ export default function StudentsPage() {
       const studentsList = await getStudents();
       setStudents(studentsList);
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       console.error("Error fetching students:", error);
       toast({
           title: "خطأ",
-          description: "فشل في تحميل قائمة الطلاب.",
+          description: `فشل في تحميل قائمة الطلاب: ${errorMessage}`,
           variant: "destructive",
       })
     } finally {
@@ -81,7 +82,7 @@ export default function StudentsPage() {
         setNewStudentName('');
         setNewStudentGroup('');
         setDialogOpen(false);
-        fetchStudents(); // Re-fetch students to get the latest list
+        fetchStudents(); // Re-fetch students to get the latest list including the new one
     } catch(error) {
         console.error("Error adding student: ", error);
         toast({
@@ -97,6 +98,7 @@ export default function StudentsPage() {
 
     try {
         await deleteStudent(id);
+        // Optimistically update UI or re-fetch
         setStudents(prev => prev.filter(s => s.id !== id));
         toast({
             title: "نجاح",
@@ -109,6 +111,8 @@ export default function StudentsPage() {
             description: "حدث خطأ أثناء حذف الطالب.",
             variant: "destructive",
         })
+        // Optionally re-fetch to sync state if optimistic update is not preferred
+        fetchStudents();
     }
   }
 
@@ -192,7 +196,7 @@ export default function StudentsPage() {
                         <DropdownMenuContent align="end">
                         <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
                         <DropdownMenuItem><Edit className="mr-2 h-4 w-4" /> تعديل</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteStudent(student.id!)}>
+                        <DropdownMenuItem className="text-destructive" onClick={() => student.id && handleDeleteStudent(student.id)}>
                             <Trash2 className="mr-2 h-4 w-4" /> حذف
                         </DropdownMenuItem>
                         </DropdownMenuContent>
