@@ -22,12 +22,12 @@ const generateAccessCode = (): string => {
 }
 
 // Add a new student to Firestore
-export const addStudent = async (studentData: { name: string; group: string }): Promise<Student> => {
+export const addStudent = async (studentData: { name: string; group: string }): Promise<any> => {
     const accessCode = generateAccessCode();
     const studentWithCode = {
         ...studentData,
         accessCode: accessCode,
-        createdAt: Timestamp.now(),
+        createdAt: serverTimestamp(),
     };
     const docRef = await addDoc(collection(db, 'students'), studentWithCode);
     return { id: docRef.id, ...studentWithCode };

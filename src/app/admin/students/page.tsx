@@ -73,8 +73,7 @@ export default function StudentsPage() {
         return;
     }
     try {
-        const newStudent = await addStudent({ name: newStudentName, group: newStudentGroup });
-        setStudents(prev => [...prev, newStudent].sort((a,b) => a.name.localeCompare(b.name)));
+        await addStudent({ name: newStudentName, group: newStudentGroup });
         toast({
             title: "نجاح",
             description: "تمت إضافة الطالب بنجاح.",
@@ -82,6 +81,7 @@ export default function StudentsPage() {
         setNewStudentName('');
         setNewStudentGroup('');
         setDialogOpen(false);
+        fetchStudents(); // Re-fetch students to get the latest list
     } catch(error) {
         console.error("Error adding student: ", error);
         toast({
