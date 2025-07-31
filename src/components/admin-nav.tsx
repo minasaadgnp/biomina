@@ -12,11 +12,13 @@ import {
   ClipboardList,
   FileText,
   Award,
+  BookCopy,
 } from 'lucide-react';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/students', label: 'Students', icon: Users },
+  { href: '/curriculum', label: 'Curriculum', icon: BookCopy },
   { href: '/questions', label: 'Question Bank', icon: ClipboardList },
   { href: '/quizzes', label: 'Quizzes', icon: FileText },
   { href: '/badges', label: 'Badges', icon: Award },
