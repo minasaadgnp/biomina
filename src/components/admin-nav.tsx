@@ -16,12 +16,12 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { href: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
-  { href: '/students', label: 'الطلاب', icon: Users },
-  { href: '/curriculum', label: 'المنهج', icon: BookCopy },
-  { href: '/questions', label: 'بنك الأسئلة', icon: ClipboardList },
-  { href: '/quizzes', label: 'الاختبارات', icon: FileText },
-  { href: '/badges', label: 'شارات', icon: Award },
+  { href: '/admin', label: 'لوحة التحكم', icon: LayoutDashboard },
+  { href: '/admin/students', label: 'الطلاب', icon: Users },
+  { href: '/admin/curriculum', label: 'المنهج', icon: BookCopy },
+  { href: '/admin/questions', label: 'بنك الأسئلة', icon: ClipboardList },
+  { href: '/admin/quizzes', label: 'الاختبارات', icon: FileText },
+  { href: '/admin/badges', label: 'شارات', icon: Award },
 ];
 
 export function AdminNav() {
@@ -33,7 +33,7 @@ export function AdminNav() {
         <SidebarMenuItem key={item.href}>
           <SidebarMenuButton
             asChild
-            isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}
+            isActive={pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))}
             tooltip={item.label}
           >
             <a href={item.href}>

@@ -7,12 +7,12 @@ import { Search } from 'lucide-react';
 import { Input } from './ui/input';
 
 const getTitle = (pathname: string) => {
-  if (pathname.startsWith('/dashboard')) return 'لوحة التحكم';
-  if (pathname.startsWith('/students')) return 'إدارة الطلاب';
-  if (pathname.startsWith('/curriculum')) return 'خريطة المنهج';
-  if (pathname.startsWith('/questions')) return 'بنك الأسئلة';
-  if (pathname.startsWith('/quizzes')) return 'إدارة الاختبارات';
-  if (pathname.startsWith('/badges')) return 'إدارة الشارات';
+  if (pathname === '/admin') return 'لوحة التحكم';
+  if (pathname.startsWith('/admin/students')) return 'إدارة الطلاب';
+  if (pathname.startsWith('/admin/curriculum')) return 'خريطة المنهج';
+  if (pathname.startsWith('/admin/questions')) return 'بنك الأسئلة';
+  if (pathname.startsWith('/admin/quizzes')) return 'إدارة الاختبارات';
+  if (pathname.startsWith('/admin/badges')) return 'إدارة الشارات';
   return 'BioExam';
 };
 
