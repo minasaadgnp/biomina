@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'BioExam',
-  description: 'An integrated system for biology teachers to create interactive quizzes and track student progress.',
+  description: 'نظام متكامل لمعلمي الأحياء لإنشاء اختبارات تفاعلية وتتبع تقدم الطلاب.',
 };
 
 export default function RootLayout({

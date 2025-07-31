@@ -23,33 +23,33 @@ import { CheckCircle, Edit, PlusCircle, Trash2 } from 'lucide-react';
 
 const questionBank = [
   {
-    category: 'Chapter 1: Cell Biology',
+    category: 'الفصل الأول: بيولوجيا الخلية',
     questions: [
       {
         id: 'q1',
-        text: 'What is the main function of the mitochondria?',
-        choices: ['Photosynthesis', 'Cellular Respiration', 'Protein Synthesis', 'Waste Disposal'],
-        answer: 'Cellular Respiration',
-        explanation: 'Mitochondria are known as the powerhouses of the cell because they generate most of the cell\'s supply of adenosine triphosphate (ATP), used as a source of chemical energy.',
+        text: 'ما هي الوظيفة الرئيسية للميتوكوندريا؟',
+        choices: ['البناء الضوئي', 'التنفس الخلوي', 'تخليق البروتين', 'التخلص من الفضلات'],
+        answer: 'التنفس الخلوي',
+        explanation: 'تُعرف الميتوكوندريا بأنها "محطات الطاقة" للخلية لأنها تولد معظم إمدادات الخلية من أدينوسين ثلاثي الفوسفات (ATP)، الذي يستخدم كمصدر للطاقة الكيميائية.',
       },
       {
         id: 'q2',
-        text: 'Which organelle is responsible for packaging proteins?',
-        choices: ['Nucleus', 'Ribosome', 'Golgi Apparatus', 'Endoplasmic Reticulum'],
-        answer: 'Golgi Apparatus',
-        explanation: 'The Golgi apparatus modifies, sorts, and packages proteins for secretion. It is also involved in the transport of lipids around the cell.',
+        text: 'أي عضية مسؤولة عن تغليف البروتينات؟',
+        choices: ['النواة', 'الريبوسوم', 'جهاز جولجي', 'الشبكة الإندوبلازمية'],
+        answer: 'جهاز جولجي',
+        explanation: 'يقوم جهاز جولجي بتعديل وفرز وتغليف البروتينات للإفراز. كما يشارك في نقل الدهون حول الخلية.',
       },
     ],
   },
   {
-    category: 'Chapter 2: Genetics',
+    category: 'الفصل الثاني: علم الوراثة',
     questions: [
       {
         id: 'q3',
-        text: 'What does DNA stand for?',
-        choices: ['Deoxyribonucleic Acid', 'Dironucleic Acid', 'Denatured Ribosome Acid', 'Deoxyribo Nutrient Acid'],
-        answer: 'Deoxyribonucleic Acid',
-        explanation: 'DNA is a molecule composed of two polynucleotide chains that coil around each other to form a double helix carrying genetic instructions.',
+        text: 'ماذا يمثل اختصار DNA؟',
+        choices: ['الحمض النووي الريبوزي منقوص الأكسجين', 'حمض الديرونوكليك', 'حمض الريبوسوم المشوه', 'المغذيات الريبوزية منقوصة الأكسجين'],
+        answer: 'الحمض النووي الريبوزي منقوص الأكسجين',
+        explanation: 'الحمض النووي (DNA) هو جزيء يتكون من سلسلتين من عديد النوكليوتيد تلتفان حول بعضهما البعض لتشكيل لولب مزدوج يحمل التعليمات الوراثية.',
       },
     ],
   },
@@ -59,51 +59,51 @@ export default function QuestionsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="font-headline text-3xl font-bold">Question Bank</h1>
+        <h1 className="font-headline text-3xl font-bold">بنك الأسئلة</h1>
         <Dialog>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> Add New Question
+              <PlusCircle className="mr-2 h-4 w-4" /> أضف سؤالاً جديداً
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="font-headline">Add New Question</DialogTitle>
+              <DialogTitle className="font-headline">أضف سؤالاً جديداً</DialogTitle>
               <DialogDescription>
-                Fill out the form to add a new question to the bank.
+                املأ النموذج لإضافة سؤال جديد إلى البنك.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="category">Category/Chapter</Label>
-                <Input id="category" placeholder="e.g., Chapter 3: Ecology" />
+                <Label htmlFor="category">الفئة/الفصل</Label>
+                <Input id="category" placeholder="مثال: الفصل الثالث: علم البيئة" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="question-text">Question Text</Label>
-                <Textarea id="question-text" placeholder="What is the powerhouse of the cell?" />
+                <Label htmlFor="question-text">نص السؤال</Label>
+                <Textarea id="question-text" placeholder="ما هي محطة الطاقة في الخلية؟" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="question-image">Image (Optional)</Label>
+                <Label htmlFor="question-image">صورة (اختياري)</Label>
                 <Input id="question-image" type="file" />
               </div>
               <div className="space-y-2">
-                <Label>Choices & Correct Answer</Label>
+                <Label>الخيارات والإجابة الصحيحة</Label>
                 <RadioGroup defaultValue="option-1" className="space-y-2">
                   {Array.from({ length: 4 }).map((_, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <RadioGroupItem value={`option-${i+1}`} id={`option-${i+1}`} />
-                      <Input placeholder={`Choice ${i+1}`} />
+                      <Input placeholder={`خيار ${i+1}`} />
                     </div>
                   ))}
                 </RadioGroup>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="explanation">Explanation (Optional)</Label>
-                <Textarea id="explanation" placeholder="Explain why the correct answer is right." />
+                <Label htmlFor="explanation">شرح (اختياري)</Label>
+                <Textarea id="explanation" placeholder="اشرح لماذا الإجابة الصحيحة هي الصحيحة." />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Save Question</Button>
+              <Button type="submit">حفظ السؤال</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -140,7 +140,7 @@ export default function QuestionsPage() {
                     </div>
                     {q.explanation && (
                         <div className="mt-4 rounded-md border border-dashed border-primary/50 bg-primary/10 p-3 text-sm">
-                            <p className="font-semibold text-primary">Explanation:</p>
+                            <p className="font-semibold text-primary">شرح:</p>
                             <p className="text-muted-foreground">{q.explanation}</p>
                         </div>
                     )}

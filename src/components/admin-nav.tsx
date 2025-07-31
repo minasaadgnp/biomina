@@ -16,12 +16,12 @@ import {
 } from 'lucide-react';
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/students', label: 'Students', icon: Users },
-  { href: '/curriculum', label: 'Curriculum', icon: BookCopy },
-  { href: '/questions', label: 'Question Bank', icon: ClipboardList },
-  { href: '/quizzes', label: 'Quizzes', icon: FileText },
-  { href: '/badges', label: 'Badges', icon: Award },
+  { href: '/dashboard', label: 'لوحة التحكم', icon: LayoutDashboard },
+  { href: '/students', label: 'الطلاب', icon: Users },
+  { href: '/curriculum', label: 'المنهج', icon: BookCopy },
+  { href: '/questions', label: 'بنك الأسئلة', icon: ClipboardList },
+  { href: '/quizzes', label: 'الاختبارات', icon: FileText },
+  { href: '/badges', label: 'شارات', icon: Award },
 ];
 
 export function AdminNav() {

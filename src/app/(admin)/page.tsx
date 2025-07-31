@@ -5,25 +5,25 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import { Users, ClipboardList, FileText, Award } from 'lucide-react';
 
 const chartData = [
-  { month: 'January', score: 78 },
-  { month: 'February', score: 82 },
-  { month: 'March', score: 85 },
-  { month: 'April', score: 81 },
-  { month: 'May', score: 88 },
-  { month: 'June', score: 92 },
+  { month: 'يناير', score: 78 },
+  { month: 'فبراير', score: 82 },
+  { month: 'مارس', score: 85 },
+  { month: 'أبريل', score: 81 },
+  { month: 'مايو', score: 88 },
+  { month: 'يونيو', score: 92 },
 ];
 
 const quizDifficultyData = [
-    { name: "Genetics Quiz", score: 65 },
-    { name: "Cell Biology", score: 82 },
-    { name: "Ecology Basics", score: 76 },
-    { name: "Human Anatomy", score: 58 },
-    { name: "Plant Science", score: 90 },
+    { name: "اختبار الوراثة", score: 65 },
+    { name: "بيولوجيا الخلية", score: 82 },
+    { name: "أساسيات البيئة", score: 76 },
+    { name: "تشريح الإنسان", score: 58 },
+    { name: "علم النبات", score: 90 },
 ];
 
 const chartConfig = {
   score: {
-    label: 'Average Score',
+    label: 'متوسط الدرجات',
     color: 'hsl(var(--primary))',
   },
 };
@@ -34,42 +34,42 @@ export default function DashboardPage() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <CardTitle className="text-sm font-medium">إجمالي الطلاب</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">124</div>
-            <p className="text-xs text-muted-foreground">+5 since last month</p>
+            <p className="text-xs text-muted-foreground">+5 عن الشهر الماضي</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Questions in Bank</CardTitle>
+            <CardTitle className="text-sm font-medium">الأسئلة في البنك</CardTitle>
             <ClipboardList className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">842</div>
-            <p className="text-xs text-muted-foreground">+50 this week</p>
+            <p className="text-xs text-muted-foreground">+50 هذا الأسبوع</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Quizzes</CardTitle>
+            <CardTitle className="text-sm font-medium">الاختبارات النشطة</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">5</div>
-            <p className="text-xs text-muted-foreground">2 ending soon</p>
+            <p className="text-xs text-muted-foreground">سينتهي 2 قريباً</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Badges Awarded</CardTitle>
+            <CardTitle className="text-sm font-medium">شارات الممنوحة</CardTitle>
             <Award className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">37</div>
-            <p className="text-xs text-muted-foreground">+8 this month</p>
+            <p className="text-xs text-muted-foreground">+8 هذا الشهر</p>
           </CardContent>
         </Card>
       </div>
@@ -77,7 +77,7 @@ export default function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Student Performance Trend</CardTitle>
+            <CardTitle className="font-headline">اتجاه أداء الطلاب</CardTitle>
           </CardHeader>
           <CardContent>
             <ChartContainer config={chartConfig} className="h-[250px] w-full">
@@ -104,7 +104,7 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Quiz Difficulty (Avg. Scores)</CardTitle>
+            <CardTitle className="font-headline">صعوبة الاختبار (متوسط الدرجات)</CardTitle>
           </CardHeader>
           <CardContent>
              <ChartContainer config={chartConfig} className="h-[250px] w-full">

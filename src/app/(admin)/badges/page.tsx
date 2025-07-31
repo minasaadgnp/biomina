@@ -35,29 +35,29 @@ import {
 const badges = [
   {
     id: 1,
-    name: 'Genetics Genius',
-    description: 'Perfect score on the Advanced Genetics quiz.',
+    name: 'عبقري الوراثة',
+    description: 'درجة كاملة في اختبار الوراثة المتقدم.',
     image: 'https://placehold.co/128x128/e6730d/FFFFFF.png',
     dataAiHint: 'golden medal',
   },
   {
     id: 2,
-    name: 'Cell Explorer',
-    description: 'Mastered the Cell Biology fundamentals.',
+    name: 'مستكشف الخلية',
+    description: 'أتقن أساسيات بيولوجيا الخلية.',
     image: 'https://placehold.co/128x128/bdac38/FFFFFF.png',
     dataAiHint: 'silver medal',
   },
   {
     id: 3,
-    name: 'Ecology Expert',
-    description: 'Aced the final exam on Ecosystems.',
+    name: 'خبير البيئة',
+    description: 'تفوق في الامتحان النهائي للنظم البيئية.',
     image: 'https://placehold.co/128x128/403d32/FFFFFF.png',
     dataAiHint: 'bronze medal',
   },
   {
     id: 4,
-    name: 'Perfect Streak',
-    description: 'Achieved 3 perfect scores in a row.',
+    name: 'سلسلة مثالية',
+    description: 'حقق 3 درجات كاملة على التوالي.',
     image: 'https://placehold.co/128x128/8a9a5b/FFFFFF.png',
     dataAiHint: 'trophy icon',
   },
@@ -67,57 +67,57 @@ export default function BadgesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="font-headline text-3xl font-bold">Badge Management</h1>
+        <h1 className="font-headline text-3xl font-bold">إدارة الشارات</h1>
         <Dialog>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> Add New Badge
+              <PlusCircle className="mr-2 h-4 w-4" /> أضف شارة جديدة
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle className="font-headline">Add New Badge</DialogTitle>
+              <DialogTitle className="font-headline">أضف شارة جديدة</DialogTitle>
               <DialogDescription>
-                Create a new badge to award students for their achievements.
+                أنشئ شارة جديدة لمكافأة الطلاب على إنجازاتهم.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="name" className="text-right">
-                  Name
+                  الاسم
                 </Label>
-                <Input id="name" placeholder="e.g., Genetics Genius" className="col-span-3" />
+                <Input id="name" placeholder="مثال: عبقري الوراثة" className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="description" className="text-right">
-                  Description
+                  الوصف
                 </Label>
-                <Textarea id="description" placeholder="Describe the achievement" className="col-span-3" />
+                <Textarea id="description" placeholder="صف الإنجاز" className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="picture" className="text-right">
-                  Image
+                  الصورة
                 </Label>
                 <Input id="picture" type="file" className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="quiz" className="text-right">
-                  Link to Quiz
+                  ربط باختبار
                 </Label>
                 <Select>
                   <SelectTrigger className="col-span-3">
-                    <SelectValue placeholder="Select a quiz (optional)" />
+                    <SelectValue placeholder="اختر اختباراً (اختياري)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="genetics-quiz">Advanced Genetics</SelectItem>
-                    <SelectItem value="cell-biology">Cell Biology</SelectItem>
-                    <SelectItem value="ecology">Ecosystems</SelectItem>
+                    <SelectItem value="genetics-quiz">الوراثة المتقدمة</SelectItem>
+                    <SelectItem value="cell-biology">بيولوجيا الخلية</SelectItem>
+                    <SelectItem value="ecology">النظم البيئية</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Save Badge</Button>
+              <Button type="submit">حفظ الشارة</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -143,7 +143,7 @@ export default function BadgesPage() {
             </CardContent>
             <CardFooter>
               <Button variant="outline" size="sm">
-                Edit
+                تعديل
               </Button>
             </CardFooter>
           </Card>

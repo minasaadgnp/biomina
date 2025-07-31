@@ -33,32 +33,32 @@ import { Input } from '@/components/ui/input';
 const students = [
   {
     id: 1,
-    name: 'Aisha Al-Farsi',
-    group: 'Grade 12A',
+    name: 'عائشة الفارسي',
+    group: 'الصف 12A',
     accessCode: 'BIO-A1B2C3',
     avatar: 'https://placehold.co/40x40.png?text=AA',
     dataAiHint: 'female student'
   },
   {
     id: 2,
-    name: 'Mohammed Al-Balushi',
-    group: 'Grade 12B',
+    name: 'محمد البلوشي',
+    group: 'الصف 12B',
     accessCode: 'BIO-D4E5F6',
     avatar: 'https://placehold.co/40x40.png?text=MA',
     dataAiHint: 'male student'
   },
   {
     id: 3,
-    name: 'Fatima Al-Habsi',
-    group: 'Grade 12A',
+    name: 'فاطمة الحبسي',
+    group: 'الصف 12A',
     accessCode: 'BIO-G7H8I9',
     avatar: 'https://placehold.co/40x40.png?text=FA',
     dataAiHint: 'female student'
   },
   {
     id: 4,
-    name: 'Yusuf Al-Khanjari',
-    group: 'Grade 12C',
+    name: 'يوسف الخنجري',
+    group: 'الصف 12C',
     accessCode: 'BIO-J1K2L3',
     avatar: 'https://placehold.co/40x40.png?text=YA',
     dataAiHint: 'male student'
@@ -69,32 +69,32 @@ export default function StudentsPage() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="font-headline">Student Management</CardTitle>
+        <CardTitle className="font-headline">إدارة الطلاب</CardTitle>
         <Dialog>
             <DialogTrigger asChild>
                 <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add Student
+                    <PlusCircle className="mr-2 h-4 w-4" /> أضف طالب
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                    <DialogTitle className="font-headline">Add New Student</DialogTitle>
+                    <DialogTitle className="font-headline">إضافة طالب جديد</DialogTitle>
                     <DialogDescription>
-                        Enter the student's details to create a new account. An access code will be generated.
+                        أدخل تفاصيل الطالب لإنشاء حساب جديد. سيتم إنشاء رمز وصول تلقائياً.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="name" className="text-right">Name</Label>
-                        <Input id="name" placeholder="Student's full name" className="col-span-3" />
+                        <Label htmlFor="name" className="text-right">الاسم</Label>
+                        <Input id="name" placeholder="الاسم الكامل للطالب" className="col-span-3" />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="group" className="text-right">Group</Label>
-                        <Input id="group" placeholder="e.g., Grade 12A" className="col-span-3" />
+                        <Label htmlFor="group" className="text-right">المجموعة</Label>
+                        <Input id="group" placeholder="مثال: الصف 12A" className="col-span-3" />
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button type="submit">Save Student</Button>
+                    <Button type="submit">حفظ الطالب</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -103,11 +103,11 @@ export default function StudentsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Student</TableHead>
-              <TableHead>Group</TableHead>
-              <TableHead>Access Code</TableHead>
+              <TableHead>الطالب</TableHead>
+              <TableHead>المجموعة</TableHead>
+              <TableHead>رمز الوصول</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">الإجراءات</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -135,10 +135,10 @@ export default function StudentsPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem><Edit className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>
+                      <DropdownMenuLabel>الإجراءات</DropdownMenuLabel>
+                      <DropdownMenuItem><Edit className="mr-2 h-4 w-4" /> تعديل</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive">
-                        <Trash2 className="mr-2 h-4 w-4" /> Delete
+                        <Trash2 className="mr-2 h-4 w-4" /> حذف
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

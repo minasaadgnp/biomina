@@ -41,7 +41,7 @@ export default function AdminLayout({
               <AvatarFallback>AD</AvatarFallback>
             </Avatar>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-              <span className="text-sm font-medium text-sidebar-foreground">Admin User</span>
+              <span className="text-sm font-medium text-sidebar-foreground">المشرف</span>
               <span className="text-xs text-muted-foreground">admin@bioexam.com</span>
             </div>
             <Button variant="ghost" size="icon" className="ml-auto group-data-[collapsible=icon]:hidden">
