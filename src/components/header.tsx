@@ -7,7 +7,7 @@ import { Search } from 'lucide-react';
 import { Input } from './ui/input';
 
 const getTitle = (pathname: string) => {
-  if (pathname === '/') return 'Dashboard';
+  if (pathname.startsWith('/dashboard')) return 'Dashboard';
   if (pathname.startsWith('/students')) return 'Student Management';
   if (pathname.startsWith('/curriculum')) return 'Curriculum Map';
   if (pathname.startsWith('/questions')) return 'Question Bank';
