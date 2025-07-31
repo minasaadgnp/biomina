@@ -25,7 +25,7 @@ export default function AdminLoginPage() {
     // TODO: Implement Firebase Authentication
     console.log('Logging in with:', email, password);
     // On successful login, redirect to dashboard
-    router.push('/admin');
+    router.push('/admin/dashboard');
   };
 
   return (
