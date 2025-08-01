@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2 } from 'lucide-react';
-import { Chapter, Lesson, Quiz, getCurriculum, addChapter, deleteChapter, addLesson, deleteLesson, addQuiz, deleteQuiz } from '@/services/curriculum';
+import { Chapter, Lesson, Quiz, getCurriculum, addChapter, deleteChapter, updateChapter, addLesson, deleteLesson, updateLesson, addQuiz, deleteQuiz, updateQuiz } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -21,20 +21,22 @@ export default function CurriculumPage() {
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
 
-    // State for Add Chapter Dialog
+    // State for Add/Edit Chapter Dialog
     const [isChapterDialogOpen, setChapterDialogOpen] = useState(false);
     const [newChapterTitle, setNewChapterTitle] = useState('');
+    const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
 
-    // State for Add Lesson Dialog
+    // State for Add/Edit Lesson Dialog
     const [isLessonDialogOpen, setLessonDialogOpen] = useState(false);
     const [newLessonTitle, setNewLessonTitle] = useState('');
     const [currentChapterId, setCurrentChapterId] = useState<string | null>(null);
+    const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
 
-    // State for Add Quiz Dialog
+    // State for Add/Edit Quiz Dialog
     const [isQuizDialogOpen, setQuizDialogOpen] = useState(false);
     const [newQuizTitle, setNewQuizTitle] = useState('');
     const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
-
+    const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
 
     const fetchCurriculum = useCallback(async () => {
         setLoading(true);
@@ -51,24 +53,41 @@ export default function CurriculumPage() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [toast]);
 
     useEffect(() => {
         fetchCurriculum();
     }, [fetchCurriculum]);
+    
+    // Chapter Handlers
+    const openAddChapterDialog = () => {
+        setEditingChapter(null);
+        setNewChapterTitle('');
+        setChapterDialogOpen(true);
+    };
 
-    const handleAddChapter = async (e: React.FormEvent) => {
+    const openEditChapterDialog = (chapter: Chapter) => {
+        setEditingChapter(chapter);
+        setNewChapterTitle(chapter.title);
+        setChapterDialogOpen(true);
+    };
+    
+    const handleChapterSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newChapterTitle) return;
         try {
-            await addChapter(newChapterTitle);
-            toast({ title: "نجاح", description: "تمت إضافة الفصل بنجاح." });
-            setNewChapterTitle('');
+            if (editingChapter) {
+                await updateChapter(editingChapter.id, newChapterTitle);
+                toast({ title: "نجاح", description: "تم تحديث الفصل بنجاح." });
+            } else {
+                await addChapter(newChapterTitle);
+                toast({ title: "نجاح", description: "تمت إضافة الفصل بنجاح." });
+            }
             setChapterDialogOpen(false);
             fetchCurriculum();
         } catch (error) {
             console.error(error);
-            toast({ title: "خطأ", description: "فشل في إضافة الفصل.", variant: "destructive" });
+            toast({ title: "خطأ", description: "فشل في حفظ الفصل.", variant: "destructive" });
         }
     };
     
@@ -84,19 +103,37 @@ export default function CurriculumPage() {
         }
     }
     
-    const handleAddLesson = async (e: React.FormEvent) => {
+    // Lesson Handlers
+    const openAddLessonDialog = (chapterId: string) => {
+        setEditingLesson(null);
+        setCurrentChapterId(chapterId);
+        setNewLessonTitle('');
+        setLessonDialogOpen(true);
+    };
+
+    const openEditLessonDialog = (chapterId: string, lesson: Lesson) => {
+        setEditingLesson(lesson);
+        setCurrentChapterId(chapterId);
+        setNewLessonTitle(lesson.title);
+        setLessonDialogOpen(true);
+    }
+    
+    const handleLessonSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newLessonTitle || !currentChapterId) return;
         try {
-            await addLesson(currentChapterId, newLessonTitle);
-            toast({ title: "نجاح", description: "تمت إضافة الدرس بنجاح." });
-            setNewLessonTitle('');
+            if (editingLesson) {
+                await updateLesson(currentChapterId, editingLesson.id!, newLessonTitle);
+                toast({ title: "نجاح", description: "تم تحديث الدرس بنجاح." });
+            } else {
+                await addLesson(currentChapterId, newLessonTitle);
+                toast({ title: "نجاح", description: "تمت إضافة الدرس بنجاح." });
+            }
             setLessonDialogOpen(false);
-            setCurrentChapterId(null);
             fetchCurriculum();
         } catch (error) {
             console.error(error);
-            toast({ title: "خطأ", description: "فشل في إضافة الدرس.", variant: "destructive" });
+            toast({ title: "خطأ", description: "فشل في حفظ الدرس.", variant: "destructive" });
         }
     };
 
@@ -112,20 +149,39 @@ export default function CurriculumPage() {
         }
     }
 
-    const handleAddQuiz = async (e: React.FormEvent) => {
+    // Quiz Handlers
+    const openAddQuizDialog = (chapterId: string, lessonId: string) => {
+        setEditingQuiz(null);
+        setCurrentChapterId(chapterId);
+        setCurrentLessonId(lessonId);
+        setNewQuizTitle('');
+        setQuizDialogOpen(true);
+    };
+
+    const openEditQuizDialog = (chapterId: string, lessonId: string, quiz: Quiz) => {
+        setEditingQuiz(quiz);
+        setCurrentChapterId(chapterId);
+        setCurrentLessonId(lessonId);
+        setNewQuizTitle(quiz.title);
+        setQuizDialogOpen(true);
+    }
+    
+    const handleQuizSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newQuizTitle || !currentChapterId || !currentLessonId) return;
         try {
-            await addQuiz(currentChapterId, currentLessonId, newQuizTitle);
-            toast({ title: "نجاح", description: "تمت إضافة الاختبار بنجاح." });
-            setNewQuizTitle('');
+            if (editingQuiz) {
+                await updateQuiz(currentChapterId, currentLessonId, editingQuiz.id!, newQuizTitle);
+                toast({ title: "نجاح", description: "تم تحديث الاختبار بنجاح." });
+            } else {
+                await addQuiz(currentChapterId, currentLessonId, newQuizTitle);
+                toast({ title: "نجاح", description: "تمت إضافة الاختبار بنجاح." });
+            }
             setQuizDialogOpen(false);
-            setCurrentChapterId(null);
-            setCurrentLessonId(null);
             fetchCurriculum();
         } catch (error) {
             console.error(error);
-            toast({ title: "خطأ", description: "فشل في إضافة الاختبار.", variant: "destructive" });
+            toast({ title: "خطأ", description: "فشل في حفظ الاختبار.", variant: "destructive" });
         }
     }
 
@@ -146,27 +202,9 @@ export default function CurriculumPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-headline text-3xl font-bold">خريطة المنهج</h1>
-        <Dialog open={isChapterDialogOpen} onOpenChange={setChapterDialogOpen}>
-            <DialogTrigger asChild>
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" /> أضف فصلاً جديدًا
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <form onSubmit={handleAddChapter}>
-                    <DialogHeader>
-                        <DialogTitle>إضافة فصل جديد</DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <Label htmlFor="chapter-title">عنوان الفصل</Label>
-                        <Input id="chapter-title" value={newChapterTitle} onChange={(e) => setNewChapterTitle(e.target.value)} placeholder="مثال: أساسيات علم الأحياء" />
-                    </div>
-                    <DialogFooter>
-                        <Button type="submit">حفظ الفصل</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+        <Button onClick={openAddChapterDialog}>
+            <PlusCircle className="mr-2 h-4 w-4" /> أضف فصلاً جديدًا
+        </Button>
       </div>
 
         {loading ? (
@@ -185,7 +223,7 @@ export default function CurriculumPage() {
                             <span>{chapter.title}</span>
                         </div>
                         <div className='flex items-center gap-2 pr-4'>
-                             <Button variant="ghost" size="icon" onClick={(e) => {e.stopPropagation(); alert("ميزة التعديل قيد التطوير")}}><Edit className="h-4 w-4" /></Button>
+                             <Button variant="ghost" size="icon" onClick={(e) => {e.stopPropagation(); openEditChapterDialog(chapter)}}><Edit className="h-4 w-4" /></Button>
                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={(e) => {e.stopPropagation(); chapter.id && handleDeleteChapter(chapter.id)}}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                     </div>
@@ -200,12 +238,8 @@ export default function CurriculumPage() {
                                 <CardTitle className='text-base font-medium'>{lesson.title}</CardTitle>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" onClick={() => {
-                                    setCurrentChapterId(chapter.id);
-                                    setCurrentLessonId(lesson.id!);
-                                    setQuizDialogOpen(true);
-                                }}><PlusCircle className="mr-2 h-3 w-3" /> أضف اختبارًا</Button>
-                                <Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button>
+                                <Button variant="outline" size="sm" onClick={() => openAddQuizDialog(chapter.id, lesson.id!)}><PlusCircle className="mr-2 h-3 w-3" /> أضف اختبارًا</Button>
+                                <Button variant="ghost" size="icon" onClick={() => openEditLessonDialog(chapter.id, lesson)}><Edit className="h-4 w-4" /></Button>
                                 <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => chapter.id && lesson.id && handleDeleteLesson(chapter.id, lesson.id)}><Trash2 className="h-4 w-4" /></Button>
                             </div>
                             </CardHeader>
@@ -220,7 +254,7 @@ export default function CurriculumPage() {
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <Button variant="ghost" size="sm" disabled>عرض النتائج</Button>
-                                                    <Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" onClick={() => chapter.id && lesson.id && openEditQuizDialog(chapter.id, lesson.id, quiz)}><Edit className="h-4 w-4" /></Button>
                                                     <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => chapter.id && lesson.id && quiz.id && handleDeleteQuiz(chapter.id, lesson.id, quiz.id)}><Trash2 className="h-4 w-4" /></Button>
                                                 </div>
                                             </li>
@@ -232,10 +266,7 @@ export default function CurriculumPage() {
                             </CardContent>
                         </Card>
                         ))}
-                        <Button variant="secondary" className="w-full" onClick={() => {
-                            setCurrentChapterId(chapter.id);
-                            setLessonDialogOpen(true);
-                        }}>
+                        <Button variant="secondary" className="w-full" onClick={() => openAddLessonDialog(chapter.id)}>
                             <PlusCircle className="mr-2 h-4 w-4" /> أضف درسًا جديدًا
                         </Button>
                         <Card className="border-dashed">
@@ -254,40 +285,61 @@ export default function CurriculumPage() {
             </Accordion>
         )}
 
-        <Dialog open={isLessonDialogOpen} onOpenChange={setLessonDialogOpen}>
-            <DialogContent>
-                <form onSubmit={handleAddLesson}>
-                    <DialogHeader>
-                        <DialogTitle>إضافة درس جديد</DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <Label htmlFor="lesson-title">عنوان الدرس</Label>
-                        <Input id="lesson-title" value={newLessonTitle} onChange={(e) => setNewLessonTitle(e.target.value)} placeholder="مثال: مقدمة في الوراثة" />
-                    </div>
-                    <DialogFooter>
-                        <Button type="submit">حفظ الدرس</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+      {/* Chapter Dialog */}
+      <Dialog open={isChapterDialogOpen} onOpenChange={setChapterDialogOpen}>
+        <DialogContent>
+          <form onSubmit={handleChapterSubmit}>
+            <DialogHeader>
+              <DialogTitle>{editingChapter ? 'تعديل الفصل' : 'إضافة فصل جديد'}</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <Label htmlFor="chapter-title">عنوان الفصل</Label>
+              <Input id="chapter-title" value={newChapterTitle} onChange={(e) => setNewChapterTitle(e.target.value)} placeholder="مثال: أساسيات علم الأحياء" />
+            </div>
+            <DialogFooter>
+              <Button type="submit">حفظ</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Lesson Dialog */}
+      <Dialog open={isLessonDialogOpen} onOpenChange={setLessonDialogOpen}>
+        <DialogContent>
+          <form onSubmit={handleLessonSubmit}>
+            <DialogHeader>
+              <DialogTitle>{editingLesson ? 'تعديل الدرس' : 'إضافة درس جديد'}</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <Label htmlFor="lesson-title">عنوان الدرس</Label>
+              <Input id="lesson-title" value={newLessonTitle} onChange={(e) => setNewLessonTitle(e.target.value)} placeholder="مثال: مقدمة في الوراثة" />
+            </div>
+            <DialogFooter>
+              <Button type="submit">حفظ</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-        <Dialog open={isQuizDialogOpen} onOpenChange={setQuizDialogOpen}>
-            <DialogContent>
-                <form onSubmit={handleAddQuiz}>
-                    <DialogHeader>
-                        <DialogTitle>إضافة اختبار جديد</DialogTitle>
-                        <DialogDescription>سيتم ربط هذا الاختبار بالدرس المحدد.</DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <Label htmlFor="quiz-title">عنوان الاختبار</Label>
-                        <Input id="quiz-title" value={newQuizTitle} onChange={(e) => setNewQuizTitle(e.target.value)} placeholder="مثال: اختبار قصير عن تركيب الخلية" />
-                    </div>
-                    <DialogFooter>
-                        <Button type="submit">حفظ الاختبار</Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+      {/* Quiz Dialog */}
+      <Dialog open={isQuizDialogOpen} onOpenChange={setQuizDialogOpen}>
+        <DialogContent>
+          <form onSubmit={handleQuizSubmit}>
+            <DialogHeader>
+              <DialogTitle>{editingQuiz ? 'تعديل الاختبار' : 'إضافة اختبار جديد'}</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <Label htmlFor="quiz-title">عنوان الاختبار</Label>
+              <Input id="quiz-title" value={newQuizTitle} onChange={(e) => setNewQuizTitle(e.target.value)} placeholder="مثال: اختبار قصير عن تركيب الخلية" />
+            </div>
+            <DialogFooter>
+              <Button type="submit">حفظ</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
+
+    

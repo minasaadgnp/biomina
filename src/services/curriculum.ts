@@ -13,6 +13,7 @@ import {
   orderBy,
   serverTimestamp,
   Timestamp,
+  updateDoc,
 } from 'firebase/firestore';
 
 // Data Structures
@@ -46,6 +47,11 @@ export const addChapter = async (title: string): Promise<void> => {
   });
 };
 
+export const updateChapter = async (chapterId: string, title: string): Promise<void> => {
+    const chapterRef = doc(db, 'curriculum', chapterId);
+    await updateDoc(chapterRef, { title });
+};
+
 export const deleteChapter = async (chapterId: string): Promise<void> => {
     const chapterRef = doc(db, 'curriculum', chapterId);
     // Note: This deletes the chapter document, but not subcollections like lessons.
@@ -73,6 +79,11 @@ export const addLesson = async (chapterId: string, title: string): Promise<void>
     });
 };
 
+export const updateLesson = async (chapterId: string, lessonId: string, title: string): Promise<void> => {
+    const lessonRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId);
+    await updateDoc(lessonRef, { title });
+};
+
 export const deleteLesson = async (chapterId: string, lessonId: string): Promise<void> => {
     const lessonRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId);
     // Also delete the quizzes subcollection within the lesson
@@ -95,6 +106,11 @@ export const addQuiz = async (chapterId: string, lessonId: string, title: string
         createdAt: serverTimestamp(),
     });
 };
+
+export const updateQuiz = async (chapterId: string, lessonId: string, quizId: string, title: string): Promise<void> => {
+    const quizRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes', quizId);
+    await updateDoc(quizRef, { title });
+}
 
 export const deleteQuiz = async (chapterId: string, lessonId: string, quizId: string): Promise<void> => {
     const quizRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes', quizId);
@@ -151,3 +167,5 @@ export const getCurriculum = async (): Promise<Chapter[]> => {
 
   return chapters;
 };
+
+    
