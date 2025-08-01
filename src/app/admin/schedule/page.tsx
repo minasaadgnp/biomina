@@ -181,14 +181,14 @@ export default function SchedulePage() {
                                 row: "flex w-full mt-2 justify-between"
                             }}
                             components={{
-                                Day: ({ date, displayMonth }) => {
+                                Day: ({ date: day, displayMonth }) => {
                                     const dayAppointments = appointments.filter(
-                                        (app) => format(app.date.toDate(), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                                        (app) => format(app.date.toDate(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
                                     );
-                                    const isSelected = format(date, 'yyyy-MM-dd') === (globals.date ? format(globals.date, 'yyyy-MM-dd') : '');
+                                    const isSelected = date && format(day, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd');
                                     return (
                                         <div className="relative">
-                                            <span>{format(date, 'd')}</span>
+                                            <span>{format(day, 'd')}</span>
                                             {dayAppointments.length > 0 && (
                                                 <div className={`absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-4 rounded-full ${isSelected ? 'bg-primary-foreground' : 'bg-primary'}`}></div>
                                             )}

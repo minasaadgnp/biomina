@@ -63,14 +63,14 @@ export default function StudentSchedulePage() {
                                         row: "flex w-full mt-2 justify-between"
                                     }}
                                     components={{
-                                        Day: ({ date }) => {
+                                        Day: ({ date: day }) => {
                                             const dayAppointments = appointments.filter(
-                                                (app) => format(app.date.toDate(), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                                                (app) => format(app.date.toDate(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
                                             );
-                                             const isSelected = globals.date && format(date, 'yyyy-MM-dd') === format(globals.date, 'yyyy-MM-dd');
+                                             const isSelected = date && format(day, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd');
                                             return (
                                                 <div className="relative flex items-center justify-center h-full w-full">
-                                                    <span>{format(date, 'd')}</span>
+                                                    <span>{format(day, 'd')}</span>
                                                     {dayAppointments.length > 0 && (
                                                         <div className={`absolute bottom-1 h-1 w-4 rounded-full ${isSelected ? 'bg-primary-foreground' : 'bg-primary'}`}></div>
                                                     )}
