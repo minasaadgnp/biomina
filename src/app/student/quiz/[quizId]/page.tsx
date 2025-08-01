@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const { quizId } = params;
     const router = useRouter();
     const { toast } = useToast();
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
 
     const [loading, setLoading] = useState(true);
     const [quizData, setQuizData] = useState<FullQuizData | null>(null);
@@ -46,8 +47,6 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 return;
             }
 
-            // Find the quiz document using the path from the first question
-            // This assumes all questions in a quiz belong to the same chapter/lesson/quiz doc
             const firstQuestion = questions[0];
             let qDocRef;
 
@@ -70,11 +69,10 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
             const fullQuizData = { ...quizSnap.data() as Quiz, questions: questions };
             setQuizData(fullQuizData);
 
-            // Initialize timer
-            if (fullQuizData.timing?.type === 'perQuestion' && fullQuizData.timing.timePerQuestion) {
-                setTimeLeft(fullQuizData.timing.timePerQuestion);
-            } else if (fullQuizData.timing?.type === 'total' && fullQuizData.timing.totalTime) {
+            if (fullQuizData.timing?.type === 'total' && fullQuizData.timing.totalTime) {
                 setTimeLeft(fullQuizData.timing.totalTime * 60);
+            } else if (fullQuizData.timing?.type === 'perQuestion' && fullQuizData.timing.timePerQuestion) {
+                 setTimeLeft(fullQuizData.timing.timePerQuestion);
             }
 
         } catch (error) {
@@ -90,8 +88,33 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         fetchQuizData();
     }, [fetchQuizData]);
 
+     // Timer logic
+    useEffect(() => {
+        if (loading || timeLeft === null || timeLeft === 0) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return;
+        }
+
+        timerRef.current = setInterval(() => {
+            setTimeLeft(prevTime => {
+                if (prevTime !== null && prevTime <= 1) {
+                    if (timerRef.current) clearInterval(timerRef.current);
+                    // Optionally handle time-up for the question/quiz here
+                    // For now, it just stops at 0
+                    return 0;
+                }
+                return prevTime! - 1;
+            });
+        }, 1000);
+
+        return () => {
+            if (timerRef.current) clearInterval(timerRef.current);
+        };
+    }, [loading, timeLeft]);
+
     const handleNextQuestion = () => {
-        // Save current answer
+        if (timerRef.current) clearInterval(timerRef.current);
+
         if (selectedChoice) {
             const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
             setAnswers(prev => ({...prev, [currentQuestionId]: selectedChoice }));
@@ -100,63 +123,34 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         const isLastQuestion = currentQuestionIndex === quizData!.questions.length - 1;
 
         if (isLastQuestion) {
-             // This is the last question, handle quiz submission
             console.log("Quiz finished, answers:", { ...answers, [quizData!.questions[currentQuestionIndex].id]: selectedChoice });
-            toast({title: "اكتمل الاختبار!", description: "سيتم توجيهك لصفحة النتائج قريبًا."});
-            // router.push(`/student/quiz/${quizId}/results`); // Redirect to results page (to be created)
+            toast({title: "اكتمل الاختبار!", description: "لقد أتممت الاختبار بنجاح. سيتم توجيهك الآن."});
+            setTimeout(() => {
+                router.push(`/student/dashboard`); 
+            }, 2000);
         } else {
             setCurrentQuestionIndex(prev => prev + 1);
+            if (quizData?.timing?.type === 'perQuestion' && quizData.timing.timePerQuestion) {
+                setTimeLeft(quizData.timing.timePerQuestion);
+            }
         }
     };
-    
-    // Timer logic
-     useEffect(() => {
-        if (loading || timeLeft === null) return;
-
-        // For 'total' time, the timer runs continuously.
-        // For 'perQuestion', it's handled by the question change effect.
-        if (quizData?.timing?.type === 'total') {
-            const interval = setInterval(() => {
-                setTimeLeft(prevTime => {
-                    if (prevTime !== null && prevTime <= 1) {
-                        clearInterval(interval);
-                        // handleNextQuestion(); // Or submit quiz
-                        return 0;
-                    }
-                    return prevTime! - 1;
-                });
-            }, 1000);
-             return () => clearInterval(interval);
-        }
-    }, [loading, timeLeft, quizData?.timing?.type]);
-
-    // Effect for handling "per question" timing and setting the selected choice when navigating
-    useEffect(() => {
-        // Set the selected choice for the current question if it was answered before
-        setSelectedChoice(answers[quizData?.questions[currentQuestionIndex]?.id ?? ''] || undefined);
-
-        // Handle 'perQuestion' timer reset ONLY when moving to a new, unanswered question
-        if (quizData?.timing?.type === 'perQuestion' && quizData.timing.timePerQuestion) {
-            const currentQuestionId = quizData.questions[currentQuestionIndex].id;
-            
-            // Only start a new timer if the question hasn't been answered/visited yet
-            // (We check if it exists in the 'answers' map as a proxy for being visited)
-            // This is a simplification. A more robust approach might be a separate `visitedQuestions` state.
-            // For now, if an answer is saved, we assume the timer has run.
-            
-            // This logic is now flawed. Let's simplify. The timer will just be for the global time.
-            // The per-question logic is complex to manage fairly without a backend state.
-            // We will stick to the global timer for now.
-        }
-
-    }, [currentQuestionIndex, quizData, answers]);
-
 
     const handlePrevQuestion = () => {
         if (currentQuestionIndex > 0) {
+            // When going back, we don't restart the timer.
+            // For 'per-question' timing, this means the timer for the previous question isn't shown, which is intended.
+            if (timerRef.current) clearInterval(timerRef.current);
+            setTimeLeft(null); // Set to null to show '--:--'
             setCurrentQuestionIndex(prev => prev - 1);
         }
     };
+    
+    useEffect(() => {
+        // Set the selected choice for the current question if it was answered before
+        setSelectedChoice(answers[quizData?.questions[currentQuestionIndex]?.id ?? ''] || undefined);
+    }, [currentQuestionIndex, quizData, answers]);
+
 
     if (loading) {
         return (
@@ -252,4 +246,3 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         </div>
     );
 }
-
