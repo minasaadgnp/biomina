@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BioExamLogo } from '@/components/icons';
+import { BioMinaLogo } from '@/components/icons';
 import { useRouter } from 'next/navigation';
 
 export default function AdminLoginPage() {
@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background">
       <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
         <div className="flex flex-col space-y-2 text-center">
-            <BioExamLogo className="mx-auto size-12 text-primary" />
+            <BioMinaLogo className="mx-auto size-12 text-primary" />
           <h1 className="font-headline text-2xl font-semibold tracking-tight">
             لوحة تحكم المشرف
           </h1>
@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@bioexam.com"
+                placeholder="admin@biomina.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

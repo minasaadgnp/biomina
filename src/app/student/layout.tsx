@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { BioExamLogo } from '@/components/icons';
+import { BioMinaLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { LogOut, Bell } from 'lucide-react';
 import { StudentNav } from '@/components/student-nav';
@@ -49,8 +49,8 @@ export default function StudentLayout({
             href="/student/dashboard"
             className="flex items-center gap-2 text-lg font-semibold md:text-base"
           >
-            <BioExamLogo className="h-6 w-6 text-primary" />
-            <span className="font-headline text-xl">BioExam</span>
+            <BioMinaLogo className="h-6 w-6 text-primary" />
+            <span className="font-headline text-xl">BioMina</span>
           </a>
           <StudentNav />
         </nav>

@@ -95,7 +95,7 @@ export default function StudentProfilePage() {
                 </div>
                 <div>
                     <h1 className="text-3xl font-bold font-headline">{student.name}</h1>
-                    <p className="text-muted-foreground">طالب في منصة BioExam</p>
+                    <p className="text-muted-foreground">طالب في منصة BioMina</p>
                     <Badge variant="secondary" className="mt-2">{student.group}</Badge>
                 </div>
             </div>

@@ -5,7 +5,7 @@ import type { Student } from './students';
 
 export type StudentWithId = Student & { id: string };
 
-const STUDENT_KEY = 'bioexam_student';
+const STUDENT_KEY = 'biomina_student';
 
 export const setCurrentStudent = (student: StudentWithId): void => {
     if (typeof window !== 'undefined') {

@@ -3,7 +3,7 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'BioExam',
+  title: 'BioMina',
   description: 'نظام متكامل لمعلمي الأحياء لإنشاء اختبارات تفاعلية وتتبع تقدم الطلاب.',
 };
 

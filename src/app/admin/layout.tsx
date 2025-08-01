@@ -15,7 +15,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AdminNav } from '@/components/admin-nav';
 import { Header } from '@/components/header';
-import { BioExamLogo } from '@/components/icons';
+import { BioMinaLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -45,9 +45,9 @@ export default function AdminLayout({
       <Sidebar>
         <SidebarHeader className="p-4">
           <div className="flex items-center gap-3">
-            <BioExamLogo className="size-8 text-primary" />
+            <BioMinaLogo className="size-8 text-primary" />
             <span className="font-headline text-2xl font-semibold text-primary-foreground group-data-[collapsible=icon]:hidden">
-              BioExam
+              BioMina
             </span>
           </div>
         </SidebarHeader>
@@ -62,7 +62,7 @@ export default function AdminLayout({
             </Avatar>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
               <span className="text-sm font-medium text-sidebar-foreground">المشرف</span>
-              <span className="text-xs text-muted-foreground">admin@bioexam.com</span>
+              <span className="text-xs text-muted-foreground">admin@biomina.com</span>
             </div>
             <Button variant="ghost" size="icon" className="ml-auto group-data-[collapsible=icon]:hidden" onClick={handleLogout}>
               <LogOut className="size-4" />
