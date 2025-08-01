@@ -115,12 +115,17 @@ export default function BadgesPage() {
     }
     setSaving(true);
     try {
-        await addBadge({
+        const badgeData: any = {
             name: newBadge.name,
             description: newBadge.description,
             imageFile: newBadge.imageFile,
-            linkedQuizId: newBadge.linkedQuizId || null,
-        });
+        };
+
+        if (newBadge.linkedQuizId) {
+            badgeData.linkedQuizId = newBadge.linkedQuizId;
+        }
+
+        await addBadge(badgeData);
         toast({ title: "نجاح", description: "تمت إضافة الشارة بنجاح."});
         setDialogOpen(false);
         resetForm();
@@ -214,6 +219,7 @@ export default function BadgesPage() {
                             </div>
                         ) : (
                         <>
+                            <SelectItem value="null">بلا اختبار</SelectItem>
                             <SelectItem value="perfect_streak_3">سلسلة 3 درجات كاملة</SelectItem>
                             {allQuizzes.map(quiz => (
                                 <SelectItem key={quiz.id} value={quiz.id}>{quiz.title}</SelectItem>

@@ -18,7 +18,7 @@ export interface Badge {
   name: string;
   description: string;
   imageUrl: string;
-  linkedQuizId: string | null;
+  linkedQuizId?: string | null;
   createdAt: Timestamp;
 }
 
@@ -26,7 +26,7 @@ export interface NewBadgeData {
     name: string;
     description: string;
     imageFile: File;
-    linkedQuizId: string | null;
+    linkedQuizId?: string | null;
 }
 
 /**
@@ -50,14 +50,19 @@ const uploadBadgeImage = async (file: File): Promise<string> => {
 export const addBadge = async (data: NewBadgeData): Promise<void> => {
   const imageUrl = await uploadBadgeImage(data.imageFile);
 
-  const badgesRef = collection(db, 'badges');
-  await addDoc(badgesRef, {
+  const badgeData: any = {
     name: data.name,
     description: data.description,
     imageUrl: imageUrl,
-    linkedQuizId: data.linkedQuizId,
     createdAt: serverTimestamp(),
-  });
+  };
+
+  if (data.linkedQuizId) {
+    badgeData.linkedQuizId = data.linkedQuizId;
+  }
+
+  const badgesRef = collection(db, 'badges');
+  await addDoc(badgesRef, badgeData);
 };
 
 
