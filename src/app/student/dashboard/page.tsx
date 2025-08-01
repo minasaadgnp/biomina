@@ -1,10 +1,15 @@
+
 'use client';
+import { useState, useEffect, useCallback } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Button } from '@/components/ui/button';
-import { Award, BookOpen, CheckCircle, Clock, FileText, Info, Target, TrendingUp } from 'lucide-react';
+import { Award, BookOpen, CheckCircle, Clock, FileText, Info, Target, TrendingUp, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
+import { useToast } from '@/hooks/use-toast';
+import { format, isPast } from 'date-fns';
 
 const performanceData = [
   { month: 'يونيو', score: 88 },
@@ -20,17 +25,41 @@ const chartConfig = {
   },
 };
 
-const activeQuizzes = [
-    {id: 1, title: "اختبار دوري: تركيب الخلية", subject: "بيولوجيا الخلية", questions: 15, time: 20, dueDate: "28 أكتوبر 2024"},
-    {id: 2, title: "واجب الأسبوع: الوراثة المندلية", subject: "علم الوراثة", questions: 10, time: 15, dueDate: "30 أكتوبر 2024"},
-];
-
 const recentBadges = [
     {id: 1, name: "عبقري الوراثة", image: "https://placehold.co/128x128/e6730d/FFFFFF.png", dataAiHint: "golden medal"},
     {id: 2, name: "مستكشف الخلية", image: "https://placehold.co/128x128/bdac38/FFFFFF.png", dataAiHint: "silver medal"},
 ]
 
 export default function StudentDashboardPage() {
+    const [activeQuizzes, setActiveQuizzes] = useState<QuizWithContext[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { toast } = useToast();
+
+    const fetchActiveQuizzes = useCallback(async () => {
+        setLoading(true);
+        try {
+            const allQuizzes = await getAllQuizzes();
+            // For now, we'll consider quizzes with a future due date as active
+            // Later, we'll need to check if the student has already completed it.
+            const filteredQuizzes = allQuizzes.filter(quiz => {
+                if (!quiz.dueDate) return false; // Must have a due date
+                const dueDate = (quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate);
+                return !isPast(dueDate);
+            });
+            setActiveQuizzes(filteredQuizzes);
+        } catch (error) {
+             console.error("Failed to fetch quizzes:", error);
+             toast({ title: 'خطأ', description: 'فشل في تحميل الاختبارات النشطة.', variant: 'destructive'});
+        } finally {
+            setLoading(false);
+        }
+    }, [toast]);
+    
+    useEffect(() => {
+        fetchActiveQuizzes();
+    }, [fetchActiveQuizzes]);
+
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -52,22 +81,39 @@ export default function StudentDashboardPage() {
             <div>
                 <h2 className="text-2xl font-headline font-semibold mb-4">الاختبارات النشطة</h2>
                 <div className='space-y-4'>
-                    {activeQuizzes.map(quiz => (
-                         <Card key={quiz.id}>
-                            <CardHeader>
-                                <CardTitle className='text-lg'>{quiz.title}</CardTitle>
-                                <CardDescription>{quiz.subject}</CardDescription>
-                            </CardHeader>
-                            <CardContent className='flex items-center gap-6 text-sm text-muted-foreground'>
-                                <div className='flex items-center gap-2'><FileText className='w-4 h-4'/> {quiz.questions} سؤال</div>
-                                <div className='flex items-center gap-2'><Clock className='w-4 h-4'/> {quiz.time} دقيقة</div>
-                                <div className='flex items-center gap-2'><CheckCircle className='w-4 h-4'/> ينتهي في: {quiz.dueDate}</div>
+                    {loading ? (
+                        <div className="flex justify-center items-center h-48 rounded-lg border border-dashed">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                            <p className="ml-2">جارٍ تحميل الاختبارات...</p>
+                        </div>
+                    ) : activeQuizzes.length === 0 ? (
+                        <Card className='text-center p-8 border-dashed'>
+                            <CardContent>
+                                <CheckCircle className='w-12 h-12 mx-auto text-green-400' />
+                                <h3 className="mt-4 text-lg font-semibold">لا توجد اختبارات نشطة!</h3>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    أنت على اطلاع دائم. لا توجد اختبارات متاحة في الوقت الحالي.
+                                </p>
                             </CardContent>
-                            <CardFooter>
-                                <Button>ابدأ الاختبار</Button>
-                            </CardFooter>
                         </Card>
-                    ))}
+                    ) : (
+                        activeQuizzes.map(quiz => (
+                            <Card key={quiz.id}>
+                                <CardHeader>
+                                    <CardTitle className='text-lg'>{quiz.title}</CardTitle>
+                                    <CardDescription>{quiz.chapterTitle} / {quiz.lessonTitle}</CardDescription>
+                                </CardHeader>
+                                <CardContent className='flex items-center gap-6 text-sm text-muted-foreground'>
+                                    {/* <div className='flex items-center gap-2'><FileText className='w-4 h-4'/> {quiz.questions} سؤال</div> We need to fetch question count */}
+                                    <div className='flex items-center gap-2'><Clock className='w-4 h-4'/> {quiz.timing?.totalTime || 'N/A'} دقيقة</div>
+                                    <div className='flex items-center gap-2'><CheckCircle className='w-4 h-4'/> ينتهي في: {format((quiz.dueDate as any).toDate(), 'PPP')}</div>
+                                </CardContent>
+                                <CardFooter>
+                                    <Button>ابدأ الاختبار</Button>
+                                </CardFooter>
+                            </Card>
+                        ))
+                    )}
                 </div>
             </div>
         </div>
