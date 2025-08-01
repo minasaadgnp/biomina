@@ -51,6 +51,19 @@ export default function StudentQuizzesPage() {
         return isPast(dueDate) ? 'مكتمل' : 'متاح';
     };
 
+    const calculateTotalTime = (quiz: QuizWithQuestionCount) => {
+        if (!quiz.timing) return 'غير محدد';
+        if (quiz.timing.type === 'total' && quiz.timing.totalTime) {
+            return `${quiz.timing.totalTime} دقيقة`;
+        }
+        if (quiz.timing.type === 'perQuestion' && quiz.timing.timePerQuestion && quiz.questionCount > 0) {
+            const totalSeconds = quiz.questionCount * quiz.timing.timePerQuestion;
+            const totalMinutes = Math.ceil(totalSeconds / 60);
+            return `~${totalMinutes} دقيقة`;
+        }
+        return 'غير محدد';
+    };
+
     const availableQuizzes = quizzes.filter(q => getQuizStatus(q) === 'متاح');
     const completedQuizzes = quizzes.filter(q => getQuizStatus(q) === 'مكتمل');
 
@@ -82,7 +95,7 @@ export default function StudentQuizzesPage() {
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2"><FileText className="w-4 h-4" /> {quiz.questionCount} سؤال</div>
-                  <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> {quiz.timing?.totalTime || 'غير محدد'} دقيقة</div>
+                  <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> {calculateTotalTime(quiz)}</div>
                   <div className="flex items-center gap-2 col-span-2">
                     <Calendar className="w-4 h-4" /> 
                     آخر موعد للتسليم: {quiz.dueDate ? format((quiz.dueDate as any).toDate(), 'PPP') : 'غير محدد'}
