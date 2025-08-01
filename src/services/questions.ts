@@ -23,13 +23,19 @@ export interface Choice {
   value: string;
 }
 
+export interface SubQuestion {
+    text: string;
+}
+
 export interface Question {
   id: string;
   serialId: number;
   chapterId: string;
   lessonId: string;
+  questionType: 'simple' | 'composite';
   text: string;
   imageUrl?: string;
+  subQuestions?: SubQuestion[];
   choices: Choice[];
   answer: string;
   explanation?: string;

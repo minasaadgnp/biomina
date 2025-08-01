@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import {
@@ -14,9 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, ImagePlus, Type } from 'lucide-react';
+import { Loader2, ImagePlus, Type, PlusCircle, X } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { addQuestion, updateQuestion, uploadImage, Question, Choice } from '@/services/questions';
+import { addQuestion, updateQuestion, uploadImage, Question, Choice, SubQuestion } from '@/services/questions';
 import { Chapter as CurriculumChapter } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
@@ -49,10 +50,13 @@ export function QuestionFormDialog({
   
   const [selectedChapter, setSelectedChapter] = useState('');
   const [selectedLesson, setSelectedLesson] = useState('');
+  const [questionType, setQuestionType] = useState<'simple' | 'composite'>('simple');
   const [questionText, setQuestionText] = useState('');
   const [questionImageFile, setQuestionImageFile] = useState<File | null>(null);
   const [questionImageUrl, setQuestionImageUrl] = useState<string>('');
   
+  const [subQuestions, setSubQuestions] = useState<SubQuestion[]>([{text: ''}]);
+
   const [choices, setChoices] = useState<Choice[]>([
     { type: 'text', value: '' }, { type: 'text', value: '' },
     { type: 'text', value: '' }, { type: 'text', value: '' },
@@ -68,9 +72,11 @@ export function QuestionFormDialog({
   const resetForm = () => {
     setSelectedChapter(prefilledChapterId || '');
     setSelectedLesson(prefilledLessonId || '');
+    setQuestionType('simple');
     setQuestionText('');
     setQuestionImageFile(null);
     setQuestionImageUrl('');
+    setSubQuestions([{ text: ''}]);
     setChoices([
       { type: 'text', value: '' }, { type: 'text', value: '' },
       { type: 'text', value: '' }, { type: 'text', value: '' },
@@ -86,9 +92,11 @@ export function QuestionFormDialog({
         // Edit mode
         setSelectedChapter(initialData.chapterId);
         setSelectedLesson(initialData.lessonId);
+        setQuestionType(initialData.questionType || 'simple');
         setQuestionText(initialData.text);
         setQuestionImageUrl(initialData.imageUrl || '');
         setQuestionImageFile(null);
+        setSubQuestions(initialData.subQuestions && initialData.subQuestions.length > 0 ? initialData.subQuestions : [{text: ''}]);
         setChoices(initialData.choices);
         setChoiceImageFiles([null, null, null, null]);
         const correctIndex = initialData.choices.findIndex(c => c.value === initialData.answer);
@@ -144,6 +152,23 @@ export function QuestionFormDialog({
       setQuestionImageUrl('');
     }
   };
+  
+  const handleSubQuestionChange = (index: number, text: string) => {
+    const newSubQuestions = [...subQuestions];
+    newSubQuestions[index] = { text };
+    setSubQuestions(newSubQuestions);
+  };
+
+  const addSubQuestion = () => {
+    setSubQuestions([...subQuestions, { text: '' }]);
+  };
+
+  const removeSubQuestion = (index: number) => {
+    if (subQuestions.length > 1) {
+      const newSubQuestions = subQuestions.filter((_, i) => i !== index);
+      setSubQuestions(newSubQuestions);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,12 +198,16 @@ export function QuestionFormDialog({
           finalChoices[i].value = await uploadImage(choiceImageFiles[i]!);
         }
       }
+      
+      const finalSubQuestions = questionType === 'composite' ? subQuestions.filter(sq => sq.text.trim() !== '') : [];
 
       const questionData = {
         chapterId: selectedChapter,
         lessonId: selectedLesson,
+        questionType: questionType,
         text: questionText,
         imageUrl: finalImageUrl,
+        subQuestions: finalSubQuestions,
         choices: finalChoices,
         answer: finalChoices[correctChoiceIndex].value,
         explanation,
@@ -244,10 +273,41 @@ export function QuestionFormDialog({
                 </Select>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="question-text">نص السؤال</Label>
-              <Textarea id="question-text" placeholder="ما هي محطة الطاقة في الخلية؟" value={questionText} onChange={e => setQuestionText(e.target.value)} />
+
+            <div className="flex items-center space-x-2 space-x-reverse">
+                <Switch id="question-type" checked={questionType === 'composite'} onCheckedChange={(checked) => setQuestionType(checked ? 'composite' : 'simple')} />
+                <Label htmlFor="question-type">سؤال مركب؟ (يحتوي على أسئلة فرعية)</Label>
             </div>
+
+
+            <div className="space-y-2">
+              <Label htmlFor="question-text">{questionType === 'composite' ? 'النص الاستهلالي للسؤال' : 'نص السؤال'}</Label>
+              <Textarea id="question-text" placeholder={questionType === 'composite' ? "مثال: بناءً على الفقرة التالية، أجب عن الأسئلة أدناه..." : "ما هي محطة الطاقة في الخلية؟"} value={questionText} onChange={e => setQuestionText(e.target.value)} />
+            </div>
+
+            {questionType === 'composite' && (
+                <div className="space-y-4 rounded-md border p-4">
+                    <Label>الأسئلة الفرعية</Label>
+                    {subQuestions.map((sq, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">{index + 1}.</span>
+                            <Input 
+                                placeholder={`نص السؤال الفرعي ${index + 1}`}
+                                value={sq.text}
+                                onChange={e => handleSubQuestionChange(index, e.target.value)}
+                            />
+                             <Button type="button" variant="ghost" size="icon" onClick={() => removeSubQuestion(index)} disabled={subQuestions.length <= 1}>
+                                <X className="h-4 w-4 text-destructive"/>
+                            </Button>
+                        </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={addSubQuestion}>
+                        <PlusCircle className="mr-2 h-4 w-4"/> إضافة سؤال فرعي آخر
+                    </Button>
+                </div>
+            )}
+
+
             <div className="space-y-2">
               <Label htmlFor="question-image">صورة السؤال (اختياري)</Label>
               <div className="flex items-center gap-4">

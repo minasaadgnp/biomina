@@ -19,6 +19,7 @@ import type { Question } from '@/services/questions';
 import Image from 'next/image';
 import { addQuizAttempt } from '@/services/quiz-attempts';
 import { getCurrentStudent, StudentWithId } from '@/services/auth';
+import { Badge } from '@/components/ui/badge';
 
 interface FullQuizData extends Quiz {
     questions: Question[];
@@ -80,10 +81,15 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
 
     const handleNextQuestion = useCallback(() => {
         if (isSubmitting) return;
-
-        const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
-        const finalAnswers = { ...answers, [currentQuestionId]: selectedChoice || '' };
         
+        // Timeout with no answer is an empty answer
+        const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
+        const finalAnswers = { ...answers };
+        if(selectedChoice !== undefined){
+             finalAnswers[currentQuestionId] = selectedChoice;
+        }
+
+
         // Save current answer
         setAnswers(finalAnswers);
         
@@ -232,7 +238,19 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 </CardHeader>
                 <CardContent className="min-h-[300px]">
                     <div className="space-y-4">
-                         <p className="text-lg font-semibold text-right">{currentQuestion.serialId} - {currentQuestion.text}</p>
+                        <div className="flex items-center gap-2">
+                             <p className="text-lg font-semibold text-right">{currentQuestion.serialId} - {currentQuestion.text}</p>
+                              {currentQuestion.questionType === 'composite' && <Badge variant="secondary">مركب</Badge>}
+                        </div>
+                        
+                         {currentQuestion.questionType === 'composite' && currentQuestion.subQuestions && (
+                            <ul className="list-decimal list-inside space-y-2 my-4 pr-6 bg-muted/50 p-4 rounded-md">
+                                {currentQuestion.subQuestions.map((sq, i) => (
+                                <li key={i}>{sq.text}</li>
+                                ))}
+                            </ul>
+                        )}
+
                          {currentQuestion.imageUrl && (
                              <div className="flex justify-center p-4">
                                 <Image src={currentQuestion.imageUrl} alt="صورة السؤال" width={300} height={300} className="max-h-[300px] w-auto rounded-lg object-contain" />

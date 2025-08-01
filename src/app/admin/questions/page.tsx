@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
@@ -9,11 +10,12 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 
-import { CheckCircle, Edit, PlusCircle, Trash2, Loader2, Info } from 'lucide-react';
+import { CheckCircle, Edit, PlusCircle, Trash2, Loader2, Info, BadgeAlert } from 'lucide-react';
 import { getCurriculum, Chapter as CurriculumChapter } from '@/services/curriculum';
 import { getQuestions, Question, QuestionGroup, deleteQuestion } from '@/services/questions';
 import { useToast } from '@/hooks/use-toast';
 import { QuestionFormDialog } from '@/components/question-form-dialog';
+import { Badge } from '@/components/ui/badge';
 
 
 export default function QuestionsPage() {
@@ -125,7 +127,19 @@ export default function QuestionsPage() {
                             <div key={q.id} className="rounded-md border p-4 mb-3">
                                 <div className="flex items-start justify-between">
                                     <div className='flex-grow pr-4'>
-                                      <p className="font-semibold">{q.serialId} - {q.text}</p>
+                                      <div className='flex items-center gap-2 mb-2'>
+                                        <p className="font-semibold">{q.serialId} - {q.text}</p>
+                                        {q.questionType === 'composite' && <Badge variant="secondary">مركب</Badge>}
+                                      </div>
+
+                                      {q.questionType === 'composite' && q.subQuestions && (
+                                        <ul className="list-decimal list-inside space-y-1 mb-2 pr-4 text-muted-foreground">
+                                          {q.subQuestions.map((sq, i) => (
+                                            <li key={i}>{sq.text}</li>
+                                          ))}
+                                        </ul>
+                                      )}
+
                                       {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={150} height={150} className="mt-2 rounded-md object-contain" />}
                                     </div>
                                     <div className="flex items-center gap-1 flex-shrink-0">
