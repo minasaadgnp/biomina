@@ -21,6 +21,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Switch } from '@/components/ui/switch';
 
 export default function CurriculumPage() {
     const [curriculum, setCurriculum] = useState<Chapter[]>([]);
@@ -49,12 +50,14 @@ export default function CurriculumPage() {
         timingType: 'total' | 'perQuestion';
         totalTime: string; // in minutes
         timePerQuestion: string; // in seconds
+        allowReview: boolean;
     }>({
         title: '',
         dueDate: undefined,
         timingType: 'total',
         totalTime: '20',
         timePerQuestion: '60',
+        allowReview: false,
     });
 
 
@@ -87,6 +90,7 @@ export default function CurriculumPage() {
             timingType: 'total',
             totalTime: '20',
             timePerQuestion: '60',
+            allowReview: false,
         });
     };
 
@@ -199,6 +203,7 @@ export default function CurriculumPage() {
             timingType: quiz.timing?.type || 'total',
             totalTime: String(quiz.timing?.totalTime || '20'),
             timePerQuestion: String(quiz.timing?.timePerQuestion || '60'),
+            allowReview: quiz.allowReview || false,
         })
         setQuizDialogOpen(true);
     }
@@ -210,6 +215,7 @@ export default function CurriculumPage() {
         const quizData: Partial<Quiz> = {
             title: quizForm.title,
             dueDate: quizForm.dueDate,
+            allowReview: quizForm.allowReview,
             timing: {
                 type: quizForm.timingType,
                 totalTime: quizForm.timingType === 'total' ? Number(quizForm.totalTime) : null,
@@ -386,7 +392,7 @@ export default function CurriculumPage() {
                             قم بملء تفاصيل الاختبار. يمكنك إضافة الأسئلة لاحقًا.
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
+                    <div className="grid gap-6 py-4">
                         <div className="space-y-2">
                             <Label htmlFor="title">عنوان الاختبار</Label>
                             <Input id="title" placeholder="مثال: اختبار قصير عن الوراثة" value={quizForm.title} onChange={e => setQuizForm({...quizForm, title: e.target.value})} />
@@ -437,6 +443,14 @@ export default function CurriculumPage() {
                                 <Input id="per-question-time" type="number" placeholder="60" value={quizForm.timePerQuestion} onChange={e => setQuizForm({...quizForm, timePerQuestion: e.target.value})}/>
                             </div>
                         )}
+                        <div className="flex items-center space-x-2 space-x-reverse">
+                            <Switch 
+                                id="allow-review" 
+                                checked={quizForm.allowReview}
+                                onCheckedChange={(checked) => setQuizForm(prev => ({...prev, allowReview: checked}))}
+                            />
+                            <Label htmlFor="allow-review">السماح للطالب بمراجعة الإجابات بعد الانتهاء</Label>
+                        </div>
                     </div>
                     <DialogFooter>
                         <Button type="submit">

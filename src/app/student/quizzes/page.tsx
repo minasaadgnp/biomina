@@ -157,7 +157,7 @@ export default function StudentQuizzesPage() {
                   <p className="text-2xl font-bold text-primary">{quiz.attempt.score}%</p>
                   <p className="text-xs text-muted-foreground">الدرجة</p>
                 </div>
-                 <Button variant="outline" disabled>مراجعة الإجابات</Button>
+                 <Button variant="outline" disabled={!quiz.allowReview}>مراجعة الإجابات</Button>
               </div>
             </Card>
           ))}

@@ -28,6 +28,7 @@ export interface Quiz {
     totalTime: number | null; // in minutes
     timePerQuestion: number | null; // in seconds
   };
+  allowReview?: boolean;
   createdAt?: Timestamp;
 }
 
