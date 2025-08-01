@@ -1,52 +1,67 @@
+
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock, FileText, CheckCircle, Percent, Star, Calendar } from 'lucide-react';
+import { Clock, FileText, CheckCircle, Calendar, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
+import { getQuizQuestions } from '@/services/quiz-questions';
+import { isPast, format } from 'date-fns';
 
-const quizzes = [
-  { 
-    id: 1, 
-    title: "اختبار دوري: تركيب الخلية", 
-    subject: "بيولوجيا الخلية", 
-    questions: 15, 
-    time: 20, 
-    dueDate: "28 أكتوبر 2024",
-    status: 'متاح'
-  },
-  { 
-    id: 2, 
-    title: "واجب الأسبوع: الوراثة المندلية", 
-    subject: "علم الوراثة", 
-    questions: 10, 
-    time: 15, 
-    dueDate: "30 أكتوبر 2024",
-    status: 'متاح'
-  },
-   { 
-    id: 3, 
-    title: "مراجعة الفصل الأول", 
-    subject: "أساسيات علم الأحياء", 
-    questions: 25, 
-    time: 30, 
-    completedDate: "20 أكتوبر 2024",
-    score: 93,
-    status: 'مكتمل'
-  },
-   { 
-    id: 4, 
-    title: "نهائي النظم البيئية", 
-    subject: "علم البيئة", 
-    questions: 50, 
-    time: 60, 
-    completedDate: "15 أكتوبر 2024",
-    score: 85,
-    status: 'مكتمل'
-  },
-];
+interface QuizWithQuestionCount extends QuizWithContext {
+    questionCount: number;
+}
 
 export default function StudentQuizzesPage() {
-  const availableQuizzes = quizzes.filter(q => q.status === 'متاح');
-  const completedQuizzes = quizzes.filter(q => q.status === 'مكتمل');
+    const [loading, setLoading] = useState(true);
+    const [quizzes, setQuizzes] = useState<QuizWithQuestionCount[]>([]);
+    const { toast } = useToast();
+
+    const fetchQuizzesData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const allQuizzes = await getAllQuizzes();
+            const quizzesWithCounts = await Promise.all(allQuizzes.map(async (quiz) => {
+                const questions = await getQuizQuestions(quiz.id);
+                return { ...quiz, questionCount: questions.length };
+            }));
+            setQuizzes(quizzesWithCounts);
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "خطأ",
+                description: "فشل في تحميل الاختبارات.",
+                variant: "destructive"
+            });
+        } finally {
+            setLoading(false);
+        }
+    }, [toast]);
+    
+    useEffect(() => {
+        fetchQuizzesData();
+    }, [fetchQuizzesData]);
+
+    const getQuizStatus = (quiz: QuizWithContext): 'متاح' | 'مكتمل' => {
+        if (!quiz.dueDate) return 'متاح'; // Default to available if no due date
+        const dueDate = (quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate as any);
+        return isPast(dueDate) ? 'مكتمل' : 'متاح';
+    };
+
+    const availableQuizzes = quizzes.filter(q => getQuizStatus(q) === 'متاح');
+    const completedQuizzes = quizzes.filter(q => getQuizStatus(q) === 'مكتمل');
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-10 w-10 animate-spin" />
+        <p className="ml-3 text-lg">جارٍ تحميل الاختبارات...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -63,12 +78,15 @@ export default function StudentQuizzesPage() {
               <Card key={quiz.id}>
                 <CardHeader>
                   <CardTitle>{quiz.title}</CardTitle>
-                  <CardDescription>{quiz.subject}</CardDescription>
+                  <CardDescription>{quiz.chapterTitle} / {quiz.lessonTitle}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2"><FileText className="w-4 h-4" /> {quiz.questions} سؤال</div>
-                  <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> {quiz.time} دقيقة</div>
-                  <div className="flex items-center gap-2 col-span-2"><Calendar className="w-4 h-4" /> آخر موعد للتسليم: {quiz.dueDate}</div>
+                  <div className="flex items-center gap-2"><FileText className="w-4 h-4" /> {quiz.questionCount} سؤال</div>
+                  <div className="flex items-center gap-2"><Clock className="w-4 h-4" /> {quiz.timing?.totalTime || 'غير محدد'} دقيقة</div>
+                  <div className="flex items-center gap-2 col-span-2">
+                    <Calendar className="w-4 h-4" /> 
+                    آخر موعد للتسليم: {quiz.dueDate ? format((quiz.dueDate as any).toDate(), 'PPP') : 'غير محدد'}
+                  </div>
                 </CardContent>
                 <CardFooter>
                   <Button className="w-full">ابدأ الاختبار الآن</Button>
@@ -77,33 +95,41 @@ export default function StudentQuizzesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground">لا توجد اختبارات متاحة في الوقت الحالي.</p>
+          <Card className="flex items-center justify-center p-8 border-dashed">
+            <p className="text-muted-foreground">لا توجد اختبارات متاحة في الوقت الحالي.</p>
+          </Card>
         )}
       </section>
 
       <section>
         <h2 className="text-2xl font-headline font-semibold mb-4">الاختبارات المكتملة</h2>
+        {completedQuizzes.length > 0 ? (
         <div className="space-y-4">
           {completedQuizzes.map(quiz => (
             <Card key={quiz.id} className="flex flex-col md:flex-row items-center justify-between p-4">
               <div className="flex-grow mb-4 md:mb-0">
                 <h3 className="font-semibold text-lg">{quiz.title}</h3>
-                <p className="text-sm text-muted-foreground">{quiz.subject}</p>
+                <p className="text-sm text-muted-foreground">{quiz.chapterTitle} / {quiz.lessonTitle}</p>
                  <p className="text-sm text-muted-foreground mt-2 flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-green-400" />
-                    أكملت بتاريخ: {quiz.completedDate}
+                    أكملت بتاريخ: {quiz.dueDate ? format((quiz.dueDate as any).toDate(), 'PPP') : 'غير معروف'}
                  </p>
               </div>
               <div className="flex items-center gap-4 md:gap-8">
                 <div className="text-center">
-                  <p className="text-2xl font-bold text-primary">{quiz.score}</p>
+                  <p className="text-2xl font-bold text-primary">--</p>
                   <p className="text-xs text-muted-foreground">الدرجة</p>
                 </div>
-                 <Button variant="outline">مراجعة الإجابات</Button>
+                 <Button variant="outline" disabled>مراجعة الإجابات</Button>
               </div>
             </Card>
           ))}
         </div>
+         ) : (
+            <Card className="flex items-center justify-center p-8 border-dashed">
+                <p className="text-muted-foreground">لم تكمل أي اختبارات بعد.</p>
+            </Card>
+        )}
       </section>
     </div>
   );
