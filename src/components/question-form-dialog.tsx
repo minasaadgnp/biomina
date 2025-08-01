@@ -7,6 +7,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -151,7 +152,9 @@ export function QuestionFormDialog({
       return;
     }
 
-    if (!onSave) {
+    if (onSave) {
+        // When used from quiz page, the parent component controls saving state
+    } else {
         setInternalIsSaving(true);
     }
 
@@ -159,6 +162,9 @@ export function QuestionFormDialog({
       let finalImageUrl = initialData?.imageUrl || '';
       if (questionImageFile) {
         finalImageUrl = await uploadImage(questionImageFile);
+      } else if (!questionImageUrl) {
+        // Handle case where image was present and then removed
+        finalImageUrl = '';
       }
 
       const finalChoices = [...choices];
@@ -244,7 +250,11 @@ export function QuestionFormDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="question-image">صورة السؤال (اختياري)</Label>
-              <Input id="question-image" type="file" accept="image/*" onChange={e => handleQuestionImageChange(e.target.files?.[0] || null)} />
+              <div className="flex items-center gap-4">
+                <Input id="question-image" className="flex-grow" type="file" accept="image/*" onChange={e => handleQuestionImageChange(e.target.files?.[0] || null)} />
+                 {questionImageUrl && <Button type="button" variant="outline" size="sm" onClick={() => handleQuestionImageChange(null)}>إزالة الصورة</Button>}
+              </div>
+
               {questionImageUrl && (
                 <div className="mt-2 rounded-md border p-2">
                   <Image src={questionImageUrl} alt="معاينة صورة السؤال" width={100} height={100} className="object-contain rounded-md" />
