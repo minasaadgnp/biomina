@@ -24,7 +24,7 @@ import Image from 'next/image';
 interface QuestionFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   initialData?: Question | null;
   curriculum?: CurriculumChapter[];
   onSave?: (data: Omit<Question, 'id'>) => void; // For quiz page usage
@@ -151,8 +151,9 @@ export function QuestionFormDialog({
       return;
     }
 
-    onSave ? setInternalIsSaving(false) : setInternalIsSaving(true);
-
+    if (!onSave) {
+        setInternalIsSaving(true);
+    }
 
     try {
       let finalImageUrl = initialData?.imageUrl || '';
@@ -193,7 +194,9 @@ export function QuestionFormDialog({
       console.error("Failed to save question", error);
       toast({ title: "خطأ", description: "فشل في حفظ السؤال.", variant: "destructive" });
     } finally {
-      onSave ? setInternalIsSaving(false) : setInternalIsSaving(false);
+      if (!onSave) {
+        setInternalIsSaving(false);
+      }
     }
   };
 
@@ -201,7 +204,7 @@ export function QuestionFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {children}
+      {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
@@ -301,5 +304,3 @@ export function QuestionFormDialog({
     </Dialog>
   );
 }
-
-    

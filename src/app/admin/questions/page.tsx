@@ -25,7 +25,6 @@ export default function QuestionsPage() {
   // Dialog State
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
 
   const fetchPageData = useCallback(async () => {
@@ -169,5 +168,3 @@ export default function QuestionsPage() {
     </div>
   );
 }
-
-    

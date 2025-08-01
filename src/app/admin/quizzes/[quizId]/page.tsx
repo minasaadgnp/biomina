@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
 import { QuestionFormDialog } from '@/components/question-form-dialog';
+import { getCurriculum, Chapter as CurriculumChapter } from '@/services/curriculum';
 
 export default function ManageQuizPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
@@ -35,6 +36,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
     const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
     const [availableQuestions, setAvailableQuestions] = useState<Question[]>([]);
     const [selectedQuestions, setSelectedQuestions] = useState<string[]>([]);
+    const [curriculum, setCurriculum] = useState<CurriculumChapter[]>([]);
     
     const [loading, setLoading] = useState(true);
     const [isAddFromBankDialogOpen, setAddFromBankDialogOpen] = useState(false);
@@ -64,13 +66,15 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                 chapterTitle: chapterSnap.data().title,
             });
 
-            const [currentQuestions, allAvailableQuestions] = await Promise.all([
+            const [currentQuestions, allAvailableQuestions, curriculumData] = await Promise.all([
                 getQuizQuestions(quizId),
-                getAvailableQuestions(quizId)
+                getAvailableQuestions(quizId),
+                getCurriculum()
             ]);
 
             setQuizQuestions(currentQuestions);
             setAvailableQuestions(allAvailableQuestions);
+            setCurriculum(curriculumData);
 
         } catch (error) {
             console.error(error);
@@ -189,6 +193,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                             isSaving={isSaving}
                             chapterId={chapterId!}
                             lessonId={lessonId!}
+                            curriculum={curriculum}
                         >
                             <Button variant="outline">
                                 <PlusCircle className="mr-2 h-4 w-4" /> إنشاء وإضافة سؤال
@@ -303,5 +308,3 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
         </div>
     )
 }
-
-    
