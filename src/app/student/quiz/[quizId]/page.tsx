@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { getQuizQuestions } from '@/services/quiz-questions';
-import type { Quiz, QuizWithContext } from '@/services/curriculum';
+import type { Quiz } from '@/services/curriculum';
 import type { Question } from '@/services/questions';
 import Image from 'next/image';
 
@@ -30,13 +30,14 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const [loading, setLoading] = useState(true);
     const [quizData, setQuizData] = useState<FullQuizData | null>(null);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+    const [answers, setAnswers] = useState<Record<string, string>>({});
+    const [selectedChoice, setSelectedChoice] = useState<string | undefined>(undefined);
+    const [timeLeft, setTimeLeft] = useState<number | null>(null);
+
 
     const fetchQuizData = useCallback(async () => {
         setLoading(true);
         try {
-            // Note: We need a more robust way to get quiz details without knowing chapter/lesson IDs.
-            // For now, we'll fetch questions and assume we can get quiz details from one of them.
-            // This is a temporary solution.
             const questions = await getQuizQuestions(quizId);
 
             if (questions.length === 0) {
@@ -45,7 +46,6 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 return;
             }
 
-            // Fetch quiz details from the first question's context (not ideal, but works for now)
             const firstQuestion = questions[0];
             const qDocRef = doc(db, 'curriculum', firstQuestion.chapterId, 'lessons', firstQuestion.lessonId, 'quizzes', quizId);
             const quizSnap = await getDoc(qDocRef);
@@ -56,10 +56,15 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 return;
             }
 
-            setQuizData({
-                ...quizSnap.data() as Quiz,
-                questions: questions
-            });
+            const fullQuizData = { ...quizSnap.data() as Quiz, questions: questions };
+            setQuizData(fullQuizData);
+
+            // Initialize timer
+            if (fullQuizData.timing?.type === 'perQuestion' && fullQuizData.timing.timePerQuestion) {
+                setTimeLeft(fullQuizData.timing.timePerQuestion);
+            } else if (fullQuizData.timing?.type === 'total' && fullQuizData.timing.totalTime) {
+                setTimeLeft(fullQuizData.timing.totalTime * 60);
+            }
 
         } catch (error) {
             console.error(error);
@@ -73,6 +78,55 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     useEffect(() => {
         fetchQuizData();
     }, [fetchQuizData]);
+
+    useEffect(() => {
+        if (loading || !timeLeft) return;
+
+        const interval = setInterval(() => {
+            setTimeLeft(prevTime => {
+                if (prevTime === null || prevTime <= 1) {
+                    clearInterval(interval);
+                    // handleNextQuestion(); // Auto-move to next question when time is up
+                    return 0;
+                }
+                return prevTime - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [currentQuestionIndex, loading, timeLeft]);
+    
+    // Reset timer when question changes for 'perQuestion' quizzes
+    useEffect(() => {
+      if (quizData?.timing?.type === 'perQuestion' && quizData?.timing?.timePerQuestion) {
+        setTimeLeft(quizData.timing.timePerQuestion);
+      }
+      setSelectedChoice(answers[quizData?.questions[currentQuestionIndex]?.id ?? ''] || undefined);
+    }, [currentQuestionIndex, quizData, answers]);
+
+
+    const handleNextQuestion = () => {
+        // Save current answer
+        if (selectedChoice) {
+            const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
+            setAnswers(prev => ({...prev, [currentQuestionId]: selectedChoice }));
+        }
+        
+        if (currentQuestionIndex < quizData!.questions.length - 1) {
+            setCurrentQuestionIndex(prev => prev + 1);
+        } else {
+            // This is the last question, handle quiz submission
+            console.log("Quiz finished, answers:", { ...answers, [quizData!.questions[currentQuestionIndex].id]: selectedChoice });
+            toast({title: "اكتمل الاختبار!", description: "سيتم توجيهك لصفحة النتائج قريبًا."});
+            // router.push(`/student/quiz/${quizId}/results`); // Redirect to results page (to be created)
+        }
+    };
+    
+    const handlePrevQuestion = () => {
+        if (currentQuestionIndex > 0) {
+            setCurrentQuestionIndex(prev => prev - 1);
+        }
+    };
 
     if (loading) {
         return (
@@ -100,7 +154,13 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
 
     const currentQuestion = quizData.questions[currentQuestionIndex];
     const progress = ((currentQuestionIndex + 1) / quizData.questions.length) * 100;
-
+    
+    const formatTime = (totalSeconds: number | null) => {
+        if (totalSeconds === null) return '--:--';
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
 
     return (
         <div className="mx-auto max-w-4xl p-4">
@@ -110,7 +170,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                         <CardTitle className="font-headline text-2xl">{quizData.title}</CardTitle>
                         <div className="flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-sm font-medium">
                             <Clock className="h-4 w-4" />
-                            <span>--:--</span>
+                            <span>{formatTime(timeLeft)}</span>
                         </div>
                     </div>
                     <div className="mt-4">
@@ -122,13 +182,17 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 </CardHeader>
                 <CardContent className="min-h-[300px]">
                     <div className="space-y-4">
-                         <p className="text-lg font-semibold">{currentQuestion.text}</p>
+                         <p className="text-lg font-semibold">{currentQuestion.serialId} - {currentQuestion.text}</p>
                          {currentQuestion.imageUrl && (
                              <div className="flex justify-center p-4">
                                 <Image src={currentQuestion.imageUrl} alt="صورة السؤال" width={300} height={300} className="max-h-[300px] w-auto rounded-lg object-contain" />
                              </div>
                          )}
-                         <RadioGroup className="space-y-3">
+                         <RadioGroup 
+                            value={selectedChoice}
+                            onValueChange={setSelectedChoice}
+                            className="space-y-3"
+                         >
                              {currentQuestion.choices.map((choice, index) => (
                                 <div key={index} className="flex items-center space-x-3 space-x-reverse rounded-lg border p-4 has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
                                     <RadioGroupItem value={choice.value} id={`choice-${index}`} />
@@ -145,12 +209,12 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                     </div>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button variant="outline" disabled>
+                    <Button variant="outline" onClick={handlePrevQuestion} disabled={currentQuestionIndex === 0}>
                         <ArrowRight className="mr-2 h-4 w-4" />
                         السابق
                     </Button>
-                    <Button disabled>
-                        التالي
+                    <Button onClick={handleNextQuestion} disabled={!selectedChoice}>
+                        {currentQuestionIndex === quizData.questions.length - 1 ? 'إنهاء الاختبار' : 'التالي'}
                         <ArrowLeft className="ml-2 h-4 w-4" />
                     </Button>
                 </CardFooter>
@@ -158,3 +222,4 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         </div>
     );
 }
+
