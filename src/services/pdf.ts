@@ -6,6 +6,48 @@ import { AmiriFont } from './Amiri-Regular'; // Import the custom font
 import type { QuizWithContext } from './curriculum';
 import type { Question } from './questions';
 
+const addImageToPdf = (doc: jsPDF, imageUrl: string, x: number, y: number): Promise<number> => {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.src = imageUrl;
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Canvas context not found'));
+
+            const maxWidth = 80;
+            const maxHeight = 80;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height) {
+                if (width > maxWidth) {
+                    height *= maxWidth / width;
+                    width = maxWidth;
+                }
+            } else {
+                if (height > maxHeight) {
+                    width *= maxHeight / height;
+                    height = maxHeight;
+                }
+            }
+            canvas.width = width;
+            canvas.height = height;
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg');
+            doc.addImage(dataUrl, 'JPEG', x, y, width, height);
+            resolve(height); 
+        };
+        img.onerror = (err) => {
+            console.error("Failed to load image for PDF", err);
+            // Resolve with 0 height if image fails to load
+            resolve(0); 
+        };
+    });
+};
+
+
 export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question[]) => {
     const doc = new jsPDF();
 
@@ -20,6 +62,14 @@ export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question
     const margin = 15;
     let cursorY = margin;
 
+    const checkPageBreak = (neededHeight: number) => {
+        if (cursorY + neededHeight > pageHeight - margin) {
+            doc.addPage();
+            cursorY = margin;
+            // Add header to new page if needed (optional)
+        }
+    };
+    
     const splitText = (text: string, maxWidth: number): string[] => {
       return doc.splitTextToSize(text, maxWidth);
     };
@@ -49,26 +99,35 @@ export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question
         const questionNumber = index + 1;
         const questionText = `${questionNumber}- ${question.text}`;
 
-        // Check if there's enough space for the question
-        // This is a simple check, a more robust solution would calculate the exact height
-        if (cursorY > pageHeight - 40) {
-            doc.addPage();
-            cursorY = margin;
-        }
-
         const questionLines = splitText(questionText, pageWidth - margin * 2);
+        const questionHeight = questionLines.length * 8;
         
-        // jsPDF doesn't handle RTL well with text(), so we manually align
+        checkPageBreak(questionHeight + (question.imageUrl ? 60 : 0) + 40); // Estimate space needed
+
+        // Question Text
         for (const line of questionLines) {
             doc.text(line, pageWidth - margin, cursorY, { align: 'right', lang: 'ar' });
             cursorY += 8;
         }
 
-        cursorY += 5; // Space between question and choices
+        // Question Image
+        if (question.imageUrl) {
+            cursorY += 4;
+            try {
+              const imageHeight = await addImageToPdf(doc, question.imageUrl, margin, cursorY);
+              cursorY += imageHeight + 4;
+            } catch(e) {
+                doc.text("[فشل تحميل الصورة]", pageWidth-margin, cursorY, {align: 'right', lang: 'ar'});
+                cursorY += 8;
+            }
+        }
+
+        cursorY += 5;
 
         // --- Choices ---
         const choices = ['أ', 'ب', 'ج', 'د'];
-        question.choices.forEach((choice, choiceIndex) => {
+        for(const [choiceIndex, choice] of question.choices.entries()) {
+             checkPageBreak(20);
             if (choice.type === 'text') {
                 const choiceText = `${choices[choiceIndex]}) ${choice.value}`;
                 const choiceLines = splitText(choiceText, pageWidth - margin * 2 - 10);
@@ -77,15 +136,13 @@ export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question
                     cursorY += 8;
                 }
             }
-            // Image choices are complex and not supported in this basic export yet.
-            // A placeholder could be added.
             if(choice.type === 'image') {
                  doc.text(`${choices[choiceIndex]}) [صورة]`, pageWidth - margin - 10, cursorY, { align: 'right', lang: 'ar' });
                  cursorY += 8;
             }
-        });
+        }
 
-        cursorY += 10; // Space between questions
+        cursorY += 10;
     }
     
     // --- Save ---
