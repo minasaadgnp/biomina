@@ -26,7 +26,7 @@ export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question
 
     // --- Header ---
     const teacherName = 'دكتور مينا سعد';
-    const timeText = `الزمن: ${quiz.timing?.totalTime || 'غير محدد'} دقيقة`;
+    const timeText = `الزمن: ${quiz.timing?.totalTime ?? 'غير محدد'} دقيقة`;
     
     doc.setFontSize(12);
     doc.text(teacherName, pageWidth - margin, cursorY, { align: 'right' });
