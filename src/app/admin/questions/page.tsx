@@ -34,8 +34,8 @@ export default function QuestionsPage() {
 
   // Add/Edit Dialog State
   const [isDialogOpen, setDialogOpen] = useState(false);
-  const [selectedChapter, setSelectedChapter] = useState<string>('');
-  const [selectedLesson, setSelectedLesson] = useState<string>('');
+  const [selectedChapter, setSelectedChapter] = useState('');
+  const [selectedLesson, setSelectedLesson] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [choices, setChoices] = useState(['', '', '', '']);
   const [correctChoiceIndex, setCorrectChoiceIndex] = useState(0);
@@ -58,7 +58,7 @@ export default function QuestionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     fetchPageData();
