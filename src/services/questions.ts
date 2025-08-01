@@ -54,12 +54,17 @@ export const addQuestion = async (question: Omit<Question, 'id'>): Promise<void>
 export const getQuestions = async (): Promise<QuestionGroup[]> => {
     // 1. Fetch all reference data (chapters, lessons) first
     const chaptersSnapshot = await getDocs(query(collection(db, 'curriculum'), orderBy('createdAt', 'asc')));
+    
     const chaptersMap = new Map<string, { title: string }>();
-    chaptersSnapshot.forEach(doc => chaptersMap.set(doc.id, { title: doc.data().title }));
-
-    const lessonsSnapshot = await getDocs(query(collectionGroup(db, 'lessons'), orderBy('createdAt', 'asc')));
     const lessonsMap = new Map<string, { title: string, chapterId: string }>();
-    lessonsSnapshot.forEach(doc => lessonsMap.set(doc.id, { title: doc.data().title, chapterId: doc.ref.parent.parent!.id }));
+
+    for (const chapterDoc of chaptersSnapshot.docs) {
+        chaptersMap.set(chapterDoc.id, { title: chapterDoc.data().title });
+        const lessonsSnapshot = await getDocs(query(collection(chapterDoc.ref, 'lessons'), orderBy('createdAt', 'asc')));
+        lessonsSnapshot.forEach(lessonDoc => {
+            lessonsMap.set(lessonDoc.id, { title: lessonDoc.data().title, chapterId: chapterDoc.id });
+        });
+    }
 
     // 2. Fetch all questions
     const questionsRef = collection(db, 'questions');

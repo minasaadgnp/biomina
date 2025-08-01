@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
+import { useSearchParams } from 'next/navigation';
 
 // Mock data for now
 const questions = [
@@ -27,16 +28,16 @@ const questions = [
 ];
 
 
-export default function ManageQuizPage({ params }: { params: { quizId: string, chapterId: string, lessonId: string } }) {
+export default function ManageQuizPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
+    const searchParams = useSearchParams();
     const [quiz, setQuiz] = useState<{ title: string, lessonTitle: string, chapterTitle: string } | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
         const fetchQuizDetails = async () => {
-             const urlParams = new URLSearchParams(window.location.search);
-             const chapterId = urlParams.get('chapterId');
-             const lessonId = urlParams.get('lessonId');
+             const chapterId = searchParams.get('chapterId');
+             const lessonId = searchParams.get('lessonId');
              if (!chapterId || !lessonId || !quizId) return;
 
              try {
@@ -63,7 +64,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string, c
 
         fetchQuizDetails();
 
-    }, [quizId, toast]);
+    }, [quizId, searchParams, toast]);
 
     return (
         <div className="space-y-6">
@@ -77,7 +78,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string, c
                      <h1 className="text-2xl font-bold font-headline">إدارة أسئلة الاختبار: {quiz?.title || '...'}</h1>
                      <div className="text-sm text-muted-foreground flex items-center gap-2">
                         <Book className="h-4 w-4" />
-                        <span>{quiz?.chapterTitle} / {quiz?.lessonTitle}</span>
+                        <span>{quiz?.chapterTitle || '...'} / {quiz?.lessonTitle || '...'}</span>
                      </div>
                 </div>
             </div>
