@@ -95,14 +95,16 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
 
     for (const chapterDoc of chaptersSnapshot.docs) {
         const lessonsMap = new Map<string, { title: string }>();
-        const lessonsSnapshot = await getDocs(query(collection(db, 'curriculum', chapterDoc.id, 'lessons'), orderBy('createdAt', 'asc')));
+        const lessonsRef = collection(db, 'curriculum', chapterDoc.id, 'lessons');
+        const lessonsQuery = query(lessonsRef, orderBy('createdAt', 'asc'));
+        const lessonsSnapshot = await getDocs(lessonsQuery);
         lessonsSnapshot.forEach(lessonDoc => {
             lessonsMap.set(lessonDoc.id, { title: lessonDoc.data().title });
         });
         chaptersMap.set(chapterDoc.id, { title: chapterDoc.data().title, lessons: lessonsMap });
     }
 
-    // 2. Fetch all questions
+    // 2. Fetch all questions and assign serial IDs
     const questionsRef = collection(db, 'questions');
     const q = query(questionsRef, orderBy('createdAt', 'asc'));
     const questionSnapshot = await getDocs(q);

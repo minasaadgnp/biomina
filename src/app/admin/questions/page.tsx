@@ -74,8 +74,6 @@ export default function QuestionsPage() {
     }
   }
 
-  let questionCounter = 0;
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -123,9 +121,7 @@ export default function QuestionsPage() {
                 {group.lessons.map(lesson => (
                     <div key={lesson.lessonId}>
                         <h4 className='font-semibold text-base mb-2'>{lesson.lessonTitle}</h4>
-                        {lesson.questions.map((q) => {
-                          questionCounter++;
-                          return (
+                        {lesson.questions.map((q) => (
                             <div key={q.id} className="rounded-md border p-4 mb-3">
                                 <div className="flex items-start justify-between">
                                     <div className='flex-grow pr-4'>
@@ -161,7 +157,7 @@ export default function QuestionsPage() {
                                 )}
                             </div>
                           )
-                        })}
+                        )}
                     </div>
                 ))}
               </div>
