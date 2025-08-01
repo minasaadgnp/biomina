@@ -55,6 +55,7 @@ export default function BadgesPage() {
     imageFile: null,
     linkedQuizId: '',
   });
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const fetchPageData = useCallback(async () => {
     setLoading(true);
@@ -88,6 +89,7 @@ export default function BadgesPage() {
         imageFile: null,
         linkedQuizId: '',
     });
+    setImagePreview(null);
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -118,7 +120,12 @@ export default function BadgesPage() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-        setNewBadge(prev => ({...prev, imageFile: e.target.files![0]}));
+        const file = e.target.files[0];
+        setNewBadge(prev => ({...prev, imageFile: file}));
+        setImagePreview(URL.createObjectURL(file));
+    } else {
+        setNewBadge(prev => ({...prev, imageFile: null}));
+        setImagePreview(null);
     }
   }
 
@@ -127,7 +134,12 @@ export default function BadgesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-headline text-3xl font-bold">إدارة الشارات</h1>
-        <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => {
+            setDialogOpen(isOpen);
+            if (!isOpen) {
+                resetForm();
+            }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="ml-2 h-4 w-4" /> أضف شارة جديدة
@@ -160,6 +172,14 @@ export default function BadgesPage() {
                     </Label>
                     <Input id="picture" type="file" accept="image/*" className="col-span-3" onChange={handleFileChange} />
                 </div>
+                 {imagePreview && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                        <Label className="text-right col-start-1">معاينة</Label>
+                        <div className="col-span-3">
+                            <Image src={imagePreview} alt="معاينة الشارة" width={80} height={80} className="rounded-md border p-1" />
+                        </div>
+                    </div>
+                )}
                 <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="quiz" className="text-right">
                     ربط باختبار
@@ -223,5 +243,3 @@ export default function BadgesPage() {
     </div>
   );
 }
-
-    
