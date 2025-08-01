@@ -2,11 +2,12 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, FileText, Award, User, Trophy } from 'lucide-react';
+import { LayoutDashboard, FileText, Award, User, Trophy, Calendar } from 'lucide-react';
 
 const navItems = [
   { href: '/student/dashboard', label: 'لوحة التحكم' },
   { href: '/student/quizzes', label: 'اختباراتي' },
+  { href: '/student/schedule', label: 'الجدول الزمني' },
   { href: '/student/leaderboard', label: 'لوحة الصدارة' },
   { href: '/student/profile', label: 'ملفي الشخصي' },
 ];

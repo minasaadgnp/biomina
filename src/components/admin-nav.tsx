@@ -13,6 +13,7 @@ import {
   FileText,
   Award,
   BookCopy,
+  Calendar,
 } from 'lucide-react';
 
 const navItems = [
@@ -21,6 +22,7 @@ const navItems = [
   { href: '/admin/curriculum', label: 'المنهج', icon: BookCopy },
   { href: '/admin/questions', label: 'بنك الأسئلة', icon: ClipboardList },
   { href: '/admin/quizzes', label: 'الاختبارات', icon: FileText },
+  { href: '/admin/schedule', label: 'الجدول الزمني', icon: Calendar },
   { href: '/admin/badges', label: 'شارات', icon: Award },
 ];
 
