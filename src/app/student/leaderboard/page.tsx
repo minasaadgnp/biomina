@@ -67,7 +67,7 @@ export default function StudentLeaderboardPage() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="w-[80px]">الترتيب</TableHead>
+                                        <TableHead className="w-[80px] text-right">الترتيب</TableHead>
                                         <TableHead>الطالب</TableHead>
                                         <TableHead className="text-center">متوسط الدرجة</TableHead>
                                         <TableHead className="text-center">الاختبارات المكتملة</TableHead>
@@ -76,10 +76,10 @@ export default function StudentLeaderboardPage() {
                                 <TableBody>
                                     {overallLeaderboard.map(student => (
                                         <TableRow key={student.rank} className={student.name === 'عائشة الفارسي' ? 'bg-primary/10' : ''}>
-                                            <TableCell className="text-right">
-                                                <div className="flex items-center gap-2 justify-end">
-                                                    <span className="font-bold text-lg">{student.rank}</span>
+                                            <TableCell>
+                                                <div className="flex items-center gap-2 font-bold text-lg">
                                                     <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
+                                                    <span>{student.rank}</span>
                                                 </div>
                                             </TableCell>
                                             <TableCell>
@@ -121,7 +121,7 @@ export default function StudentLeaderboardPage() {
                            <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="w-[80px]">الترتيب</TableHead>
+                                        <TableHead className="w-[80px] text-right">الترتيب</TableHead>
                                         <TableHead>الطالب</TableHead>
                                         <TableHead className="text-center">الدرجة</TableHead>
                                     </TableRow>
@@ -129,10 +129,10 @@ export default function StudentLeaderboardPage() {
                                 <TableBody>
                                     {selectedQuizData.map(student => (
                                          <TableRow key={student.rank} className={student.name === 'عائشة الفارسي' ? 'bg-primary/10' : ''}>
-                                             <TableCell className="text-right">
-                                                <div className="flex items-center gap-2 justify-end">
-                                                    <span className="font-bold text-lg">{student.rank}</span>
+                                             <TableCell>
+                                                <div className="flex items-center gap-2 font-bold text-lg">
                                                     <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
+                                                    <span>{student.rank}</span>
                                                 </div>
                                             </TableCell>
                                             <TableCell>
