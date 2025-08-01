@@ -27,13 +27,13 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const weekDays = [
-  { value: 0, label: 'الأحد' },
-  { value: 1, label: 'الاثنين' },
-  { value: 2, label: 'الثلاثاء' },
-  { value: 3, label: 'الأربعاء' },
-  { value: 4, label: 'الخميس' },
-  { value: 5, label: 'الجمعة' },
-  { value: 6, label: 'السبت' },
+  { value: '0', label: 'الأحد' },
+  { value: '1', label: 'الاثنين' },
+  { value: '2', label: 'الثلاثاء' },
+  { value: '3', label: 'الأربعاء' },
+  { value: '4', label: 'الخميس' },
+  { value: '5', label: 'الجمعة' },
+  { value: '6', label: 'السبت' },
 ];
 
 export default function SchedulePage() {
@@ -115,7 +115,7 @@ export default function SchedulePage() {
             return;
         }
 
-        const appointmentData: Omit<Appointment, 'id' | 'createdAt'> = {
+        const baseAppointmentData = {
           title,
           notes,
           startTime,
@@ -123,16 +123,22 @@ export default function SchedulePage() {
           isRecurring,
         };
 
+        let appointmentData: Omit<Appointment, 'id' | 'createdAt'>;
+
         if (isRecurring) {
-          appointmentData.dayOfWeek = Number(dayOfWeek);
-          appointmentData.date = undefined;
+          appointmentData = {
+            ...baseAppointmentData,
+            dayOfWeek: Number(dayOfWeek)
+          };
         } else {
           if (!date) {
             toast({ title: "بيانات ناقصة", description: "الرجاء تحديد تاريخ للموعد غير المتكرر.", variant: "destructive"});
             return;
           }
-          appointmentData.date = date;
-          appointmentData.dayOfWeek = undefined;
+          appointmentData = {
+            ...baseAppointmentData,
+            date: date
+          };
         }
 
         try {
@@ -264,12 +270,12 @@ export default function SchedulePage() {
                                             {app.isRecurring ? (
                                                 <div className="flex items-center gap-2">
                                                     <Repeat className="h-4 w-4" />
-                                                    <span>كل يوم {weekDays.find(d => d.value === app.dayOfWeek)?.label}</span>
+                                                    <span>كل يوم {weekDays.find(d => d.value === String(app.dayOfWeek))?.label}</span>
                                                 </div>
                                             ) : (
                                                 <div className="flex items-center gap-2">
                                                     <CalendarIcon className="h-4 w-4" /> 
-                                                    <span>{format(app.date instanceof Date ? app.date : (app.date as any).toDate(), 'PPP')}</span>
+                                                    <span>{format((app.date as any).toDate(), 'PPP')}</span>
                                                 </div>
                                             )}
                                             <div className="flex items-center gap-2">
@@ -300,3 +306,5 @@ export default function SchedulePage() {
     </div>
   )
 }
+
+    

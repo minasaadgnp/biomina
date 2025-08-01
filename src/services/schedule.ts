@@ -63,22 +63,29 @@ export const getAppointments = async (): Promise<Appointment[]> => {
         if (!a.isRecurring && b.isRecurring) return 1;
 
         if (a.isRecurring && b.isRecurring) {
-            if(a.dayOfWeek! < b.dayOfWeek!) return -1;
-            if(a.dayOfWeek! > b.dayOfWeek!) return 1;
-            if(a.startTime! < b.startTime!) return -1;
-            if(a.startTime! > b.startTime!) return 1;
+            const dayA = a.dayOfWeek ?? 0;
+            const dayB = b.dayOfWeek ?? 0;
+            if(dayA < dayB) return -1;
+            if(dayA > dayB) return 1;
+            
+            const timeA = a.startTime ?? '';
+            const timeB = b.startTime ?? '';
+            if(timeA < timeB) return -1;
+            if(timeA > timeB) return 1;
             return 0;
         }
 
-        const dateA = (a.date as any).toDate ? (a.date as any).toDate() : new Date(a.date as any);
-        const dateB = (b.date as any).toDate ? (b.date as any).toDate() : new Date(b.date as any);
+        const dateA = a.date ? ((a.date as any).toDate ? (a.date as any).toDate() : new Date(a.date as any)) : new Date();
+        const dateB = b.date ? ((b.date as any).toDate ? (b.date as any).toDate() : new Date(b.date as any)) : new Date();
         
         if (dateA.getTime() !== dateB.getTime()) {
             return dateA.getTime() - dateB.getTime();
         }
         
-        if (a.startTime! < b.startTime!) return -1;
-        if (a.startTime! > b.startTime!) return 1;
+        const timeA = a.startTime ?? '';
+        const timeB = b.startTime ?? '';
+        if (timeA < timeB) return -1;
+        if (timeA > timeB) return 1;
         return 0;
     });
 
@@ -102,3 +109,5 @@ export const deleteAppointment = async (id: string): Promise<void> => {
     const appointmentRef = doc(db, 'appointments', id);
     await deleteDoc(appointmentRef);
 };
+
+    

@@ -70,12 +70,12 @@ export default function StudentSchedulePage() {
                                      {app.isRecurring ? (
                                         <div className="flex items-center gap-2">
                                             <Repeat className="h-4 w-4" />
-                                            <span>كل يوم {weekDays.find(d => d.value === app.dayOfWeek)?.label}</span>
+                                            <span>كل يوم {weekDays.find(d => d.value == String(app.dayOfWeek))?.label}</span>
                                         </div>
                                     ) : (
                                         <div className="flex items-center gap-2">
                                             <CalendarIcon className="h-4 w-4" /> 
-                                            <span>{format(app.date instanceof Date ? app.date : (app.date as any).toDate(), 'PPP')}</span>
+                                            <span>{format((app.date as any).toDate(), 'PPP')}</span>
                                         </div>
                                     )}
                                     <div className="flex items-center gap-2">
@@ -100,3 +100,5 @@ export default function StudentSchedulePage() {
         </div>
     );
 }
+
+    
