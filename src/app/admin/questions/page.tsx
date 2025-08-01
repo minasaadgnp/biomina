@@ -1,4 +1,5 @@
 'use client';
+import { useState, useEffect } from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -19,7 +20,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { CheckCircle, Edit, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { getCurriculum, Chapter, Lesson } from '@/services/curriculum';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const questionBank = [
   {
@@ -56,6 +59,29 @@ const questionBank = [
 ];
 
 export default function QuestionsPage() {
+  const [curriculum, setCurriculum] = useState<Chapter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedChapter, setSelectedChapter] = useState<string>('');
+  const [selectedLesson, setSelectedLesson] = useState<string>('');
+
+  useEffect(() => {
+    async function loadCurriculum() {
+      try {
+        setLoading(true);
+        const data = await getCurriculum();
+        setCurriculum(data);
+      } catch (error) {
+        console.error("Failed to load curriculum", error);
+        // Handle error with a toast if available
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadCurriculum();
+  }, []);
+
+  const lessonsForSelectedChapter = curriculum.find(c => c.id === selectedChapter)?.lessons || [];
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -74,9 +100,34 @@ export default function QuestionsPage() {
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="category">الفئة/الفصل</Label>
-                <Input id="category" placeholder="مثال: الفصل الثالث: علم البيئة" />
+              <div className="grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="category">الفصل</Label>
+                    <Select value={selectedChapter} onValueChange={setSelectedChapter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="اختر فصلاً" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {loading ? <SelectItem value="loading" disabled>جار التحميل...</SelectItem> :
+                            curriculum.map(chapter => (
+                                <SelectItem key={chapter.id} value={chapter.id}>{chapter.title}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="lesson">الدرس</Label>
+                    <Select value={selectedLesson} onValueChange={setSelectedLesson} disabled={!selectedChapter}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="اختر درساً" />
+                        </SelectTrigger>
+                        <SelectContent>
+                           {lessonsForSelectedChapter.map(lesson => (
+                                <SelectItem key={lesson.id} value={lesson.id!}>{lesson.title}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="question-text">نص السؤال</Label>
@@ -109,6 +160,12 @@ export default function QuestionsPage() {
         </Dialog>
       </div>
 
+       {loading ? (
+            <div className="flex justify-center items-center h-48">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                <p className="ml-2">جارٍ تحميل بنك الأسئلة...</p>
+            </div>
+        ) : (
       <Accordion type="multiple" className="w-full space-y-4">
         {questionBank.map((group, index) => (
           <AccordionItem key={index} value={`item-${index}`} className="rounded-lg border bg-card px-4">
@@ -151,6 +208,7 @@ export default function QuestionsPage() {
           </AccordionItem>
         ))}
       </Accordion>
+      )}
     </div>
   );
 }
