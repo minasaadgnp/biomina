@@ -71,7 +71,7 @@ export default function BadgesPage() {
         <Dialog>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> أضف شارة جديدة
+              <PlusCircle className="ml-2 h-4 w-4" /> أضف شارة جديدة
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">

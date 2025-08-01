@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowRight, Book, ChevronLeft, PlusCircle, Trash2, Loader2, Info } from 'lucide-react';
+import { ArrowLeft, Book, ChevronLeft, PlusCircle, Trash2, Loader2, Info } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -145,7 +145,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
         return (
              <div className="flex justify-center items-center h-48">
                 <Loader2 className="h-8 w-8 animate-spin" />
-                <p className="ml-2">جارٍ تحميل بيانات الاختبار...</p>
+                <p className="mr-2">جارٍ تحميل بيانات الاختبار...</p>
             </div>
         )
     }
@@ -167,7 +167,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
             <div className="flex items-center gap-4">
                  <Button variant="outline" size="icon" asChild>
                     <Link href="/admin/curriculum">
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowLeft className="h-4 w-4" />
                     </Link>
                 </Button>
                 <div>
@@ -196,14 +196,14 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                             curriculum={curriculum}
                         >
                             <Button variant="outline">
-                                <PlusCircle className="mr-2 h-4 w-4" /> إنشاء وإضافة سؤال
+                                <PlusCircle className="ml-2 h-4 w-4" /> إنشاء وإضافة سؤال
                             </Button>
                         </QuestionFormDialog>
 
                          <Dialog open={isAddFromBankDialogOpen} onOpenChange={setAddFromBankDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button>
-                                    <PlusCircle className="mr-2 h-4 w-4" /> أضف من البنك
+                                    <PlusCircle className="ml-2 h-4 w-4" /> أضف من البنك
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
@@ -275,7 +275,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                                 <TableRow>
                                     <TableHead>نص السؤال</TableHead>
                                     <TableHead className="w-[150px]">نوع السؤال</TableHead>
-                                    <TableHead className="w-[100px] text-right">الإجراءات</TableHead>
+                                    <TableHead className="w-[100px] text-left">الإجراءات</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -285,7 +285,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                                         <TableCell>
                                             <Badge variant="outline">اختيار من متعدد</Badge>
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell className="text-left">
                                             <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleRemoveQuestion(question.id)}>
                                                 <Trash2 className="h-4 w-4" />
                                             </Button>

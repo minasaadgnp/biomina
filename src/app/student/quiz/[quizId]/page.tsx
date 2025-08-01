@@ -148,18 +148,18 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
 
     // Timer useEffect
     useEffect(() => {
-        if (loading || isSubmitting || timeLeft === null) {
-            if (timerRef.current) clearInterval(timerRef.current);
-            return;
-        }
-
         if (timeLeft === 0) {
             handleNextQuestion();
             return;
         }
 
+        if (!timeLeft || loading || isSubmitting) {
+             if (timerRef.current) clearInterval(timerRef.current);
+            return;
+        }
+
         timerRef.current = setInterval(() => {
-            setTimeLeft(prevTime => (prevTime ? prevTime - 1 : 0));
+            setTimeLeft((prevTime) => (prevTime ? prevTime - 1 : 0));
         }, 1000);
 
         return () => {
@@ -171,7 +171,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         return (
             <div className="flex h-screen items-center justify-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                <p className="ml-4 text-lg">جارٍ تحميل الاختبار...</p>
+                <p className="mr-4 text-lg">جارٍ تحميل الاختبار...</p>
             </div>
         );
     }
@@ -221,7 +221,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 </CardHeader>
                 <CardContent className="min-h-[300px]">
                     <div className="space-y-4">
-                         <p className="text-lg font-semibold">{currentQuestion.serialId} - {currentQuestion.text}</p>
+                         <p className="text-lg font-semibold text-right">{currentQuestion.serialId} - {currentQuestion.text}</p>
                          {currentQuestion.imageUrl && (
                              <div className="flex justify-center p-4">
                                 <Image src={currentQuestion.imageUrl} alt="صورة السؤال" width={300} height={300} className="max-h-[300px] w-auto rounded-lg object-contain" />
@@ -250,13 +250,13 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                 </CardContent>
                 <CardFooter className="flex justify-between">
                     <Button variant="outline" disabled>
-                        <ArrowRight className="mr-2 h-4 w-4" />
+                        <ArrowRight className="ml-2 h-4 w-4" />
                         السابق
                     </Button>
                     <Button onClick={handleNextQuestion} disabled={!selectedChoice || isSubmitting}>
                          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {currentQuestionIndex === quizData.questions.length - 1 ? 'إنهاء الاختبار' : 'التالي'}
-                        <ArrowLeft className="ml-2 h-4 w-4" />
+                        <ArrowLeft className="mr-2 h-4 w-4" />
                     </Button>
                 </CardFooter>
             </Card>

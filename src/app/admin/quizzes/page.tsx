@@ -113,7 +113,7 @@ export default function QuizzesPage() {
          {loading ? (
             <div className="flex justify-center items-center h-48">
                 <Loader2 className="h-8 w-8 animate-spin" />
-                <p className="ml-2">جارٍ تحميل الاختبارات...</p>
+                <p className="mr-2">جارٍ تحميل الاختبارات...</p>
             </div>
         ) : quizzes.length === 0 ? (
              <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
@@ -131,7 +131,7 @@ export default function QuizzesPage() {
               <TableHead>المنهج</TableHead>
               <TableHead>تاريخ الاستحقاق</TableHead>
               <TableHead>الحالة</TableHead>
-              <TableHead>
+              <TableHead className="text-left">
                 <span className="sr-only">الإجراءات</span>
               </TableHead>
             </TableRow>
@@ -157,7 +157,7 @@ export default function QuizzesPage() {
                     {status.text}
                   </Badge>
                 </TableCell>
-                <TableCell>
+                <TableCell className="text-left">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button aria-haspopup="true" size="icon" variant="ghost">
@@ -168,14 +168,14 @@ export default function QuizzesPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem asChild>
                         <Link href={`/admin/quizzes/${quiz.id}?chapterId=${quiz.chapterId}&lessonId=${quiz.lessonId}`}>
-                          <ListTree className="mr-2 h-4 w-4" /> إدارة الأسئلة
+                          <ListTree className="ml-2 h-4 w-4" /> إدارة الأسئلة
                         </Link>
                       </DropdownMenuItem>
                        <DropdownMenuItem onClick={() => handleExport(quiz)}>
-                        <FileDown className="mr-2 h-4 w-4" /> تصدير PDF
+                        <FileDown className="ml-2 h-4 w-4" /> تصدير PDF
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(quiz)}>
-                        <Trash2 className="mr-2 h-4 w-4" /> حذف
+                        <Trash2 className="ml-2 h-4 w-4" /> حذف
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
