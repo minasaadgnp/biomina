@@ -9,11 +9,14 @@ import { useToast } from '@/hooks/use-toast';
 import { format, isPast } from 'date-fns';
 import { getQuizQuestions } from '@/services/quiz-questions';
 import Link from 'next/link';
+import { getCompletedQuizIds } from '@/services/quiz-attempts';
 
 
 interface QuizWithQuestionCount extends QuizWithContext {
     questionCount: number;
 }
+
+const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
 
 export default function StudentDashboardPage() {
     const [activeQuizzes, setActiveQuizzes] = useState<QuizWithQuestionCount[]>([]);
@@ -23,15 +26,19 @@ export default function StudentDashboardPage() {
     const fetchActiveQuizzes = useCallback(async () => {
         setLoading(true);
         try {
-            const allQuizzes = await getAllQuizzes();
+            const [allQuizzes, completedQuizIds] = await Promise.all([
+                getAllQuizzes(),
+                getCompletedQuizIds(STUDENT_ID)
+            ]);
             
             const quizzesWithCounts = await Promise.all(allQuizzes.map(async (quiz) => {
                 const questions = await getQuizQuestions(quiz.id);
                 return { ...quiz, questionCount: questions.length };
             }));
 
-            // Later, we'll need to check if the student has already completed it.
+            // Filter out quizzes that are completed or past their due date
             const filteredQuizzes = quizzesWithCounts.filter(quiz => {
+                if (completedQuizIds.has(quiz.id)) return false; // Already completed
                 if (!quiz.dueDate) return false; // Must have a due date
                 const dueDate = (quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate);
                 return !isPast(dueDate);

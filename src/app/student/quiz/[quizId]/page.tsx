@@ -17,10 +17,13 @@ import { getQuizQuestions } from '@/services/quiz-questions';
 import type { Quiz } from '@/services/curriculum';
 import type { Question } from '@/services/questions';
 import Image from 'next/image';
+import { addQuizAttempt } from '@/services/quiz-attempts';
 
 interface FullQuizData extends Quiz {
     questions: Question[];
 }
+
+const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
 
 export default function StudentQuizPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
@@ -37,31 +40,58 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const [isSubmitting, setIsSubmitting] = useState(false);
 
 
+    const handleSubmitQuiz = useCallback(async (finalAnswers: Record<string, string>) => {
+        setIsSubmitting(true);
+        if (!quizData) return;
+
+        // Calculate score
+        let correctAnswers = 0;
+        quizData.questions.forEach(q => {
+            if (finalAnswers[q.id] === q.answer) {
+                correctAnswers++;
+            }
+        });
+        const score = Math.round((correctAnswers / quizData.questions.length) * 100);
+
+        try {
+            await addQuizAttempt(STUDENT_ID, quizId, score, finalAnswers);
+             toast({
+                title: "اكتمل الاختبار!",
+                description: `لقد حصلت على درجة ${score}%. سيتم توجيهك الآن.`,
+            });
+            setTimeout(() => {
+                router.push(`/student/dashboard`); 
+            }, 2000);
+        } catch (error) {
+            console.error("Failed to submit quiz", error);
+            toast({ title: "خطأ", description: "فشل في تسجيل نتيجة الاختبار.", variant: "destructive" });
+            setIsSubmitting(false);
+        }
+    }, [quizData, quizId, router, toast]);
+
     const handleNextQuestion = useCallback(() => {
         if (isSubmitting) return;
 
-        if (timerRef.current) clearInterval(timerRef.current);
-
         const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
-        setAnswers(prev => ({...prev, [currentQuestionId]: selectedChoice || '' }));
+        const finalAnswers = { ...answers, [currentQuestionId]: selectedChoice || '' };
+        
+        // Save current answer
+        setAnswers(finalAnswers);
         
         const isLastQuestion = currentQuestionIndex === quizData!.questions.length - 1;
 
         if (isLastQuestion) {
-            setIsSubmitting(true);
-            console.log("Quiz finished, answers:", { ...answers, [currentQuestionId]: selectedChoice || '' });
-            toast({title: "اكتمل الاختبار!", description: "لقد أتممت الاختبار بنجاح. سيتم توجيهك الآن."});
-            setTimeout(() => {
-                router.push(`/student/dashboard`); 
-            }, 2000);
+            handleSubmitQuiz(finalAnswers);
         } else {
             setCurrentQuestionIndex(prev => prev + 1);
             setSelectedChoice(undefined); // Reset choice for next question
+            
+            // If timing is per question, reset the timer for the new question
             if (quizData?.timing?.type === 'perQuestion' && quizData.timing.timePerQuestion) {
                 setTimeLeft(quizData.timing.timePerQuestion);
             }
         }
-    }, [currentQuestionIndex, quizData, selectedChoice, answers, router, toast, isSubmitting]);
+    }, [currentQuestionIndex, quizData, selectedChoice, answers, isSubmitting, handleSubmitQuiz]);
     
     const fetchQuizData = useCallback(async () => {
         setLoading(true);
@@ -77,6 +107,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
             const firstQuestion = questions[0];
             let qDocRef;
 
+            // All questions in a quiz should belong to the same lesson/chapter
             if (firstQuestion.chapterId && firstQuestion.lessonId) {
                 qDocRef = doc(db, 'curriculum', firstQuestion.chapterId, 'lessons', firstQuestion.lessonId, 'quizzes', quizId);
             } else {
@@ -115,8 +146,12 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         fetchQuizData();
     }, [fetchQuizData]);
 
+    // Timer useEffect
     useEffect(() => {
-        if (loading || timeLeft === null) return;
+        if (loading || isSubmitting || timeLeft === null) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return;
+        }
 
         if (timeLeft === 0) {
             handleNextQuestion();
@@ -130,7 +165,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         return () => {
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, [loading, timeLeft, handleNextQuestion]);
+    }, [loading, isSubmitting, timeLeft, handleNextQuestion]);
 
     if (loading) {
         return (

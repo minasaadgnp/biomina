@@ -11,25 +11,54 @@ import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
 import { getQuizQuestions } from '@/services/quiz-questions';
 import { isPast, format } from 'date-fns';
 import Link from 'next/link';
+import { getStudentAttempts, QuizAttempt } from '@/services/quiz-attempts';
 
 interface QuizWithQuestionCount extends QuizWithContext {
     questionCount: number;
 }
 
+const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
+
 export default function StudentQuizzesPage() {
     const [loading, setLoading] = useState(true);
-    const [quizzes, setQuizzes] = useState<QuizWithQuestionCount[]>([]);
+    const [availableQuizzes, setAvailableQuizzes] = useState<QuizWithQuestionCount[]>([]);
+    const [completedQuizzes, setCompletedQuizzes] = useState<(QuizWithQuestionCount & { attempt: QuizAttempt })[]>([]);
     const { toast } = useToast();
 
     const fetchQuizzesData = useCallback(async () => {
         setLoading(true);
         try {
-            const allQuizzes = await getAllQuizzes();
+            const [allQuizzes, studentAttempts] = await Promise.all([
+                getAllQuizzes(),
+                getStudentAttempts(STUDENT_ID)
+            ]);
+
+            const attemptsMap = new Map<string, QuizAttempt>();
+            studentAttempts.forEach(attempt => attemptsMap.set(attempt.quizId, attempt));
+            
             const quizzesWithCounts = await Promise.all(allQuizzes.map(async (quiz) => {
                 const questions = await getQuizQuestions(quiz.id);
                 return { ...quiz, questionCount: questions.length };
             }));
-            setQuizzes(quizzesWithCounts);
+
+            const available: QuizWithQuestionCount[] = [];
+            const completed: (QuizWithQuestionCount & { attempt: QuizAttempt })[] = [];
+
+            quizzesWithCounts.forEach(quiz => {
+                const attempt = attemptsMap.get(quiz.id);
+                if (attempt) {
+                    completed.push({ ...quiz, attempt });
+                } else {
+                    const dueDate = quiz.dueDate ? ((quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate as any)) : null;
+                    if (dueDate && !isPast(dueDate)) {
+                        available.push(quiz);
+                    }
+                }
+            });
+            
+            setAvailableQuizzes(available);
+            setCompletedQuizzes(completed.sort((a,b) => b.attempt.completedAt.toMillis() - a.attempt.completedAt.toMillis()));
+
         } catch (error) {
             console.error(error);
             toast({
@@ -46,11 +75,6 @@ export default function StudentQuizzesPage() {
         fetchQuizzesData();
     }, [fetchQuizzesData]);
 
-    const getQuizStatus = (quiz: QuizWithContext): 'متاح' | 'مكتمل' => {
-        if (!quiz.dueDate) return 'متاح'; // Default to available if no due date
-        const dueDate = (quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate as any);
-        return isPast(dueDate) ? 'مكتمل' : 'متاح';
-    };
 
     const calculateTotalTime = (quiz: QuizWithQuestionCount) => {
         if (!quiz.timing) return 'غير محدد';
@@ -64,9 +88,6 @@ export default function StudentQuizzesPage() {
         }
         return 'غير محدد';
     };
-
-    const availableQuizzes = quizzes.filter(q => getQuizStatus(q) === 'متاح');
-    const completedQuizzes = quizzes.filter(q => getQuizStatus(q) === 'مكتمل');
 
   if (loading) {
     return (
@@ -128,12 +149,12 @@ export default function StudentQuizzesPage() {
                 <p className="text-sm text-muted-foreground">{quiz.chapterTitle} / {quiz.lessonTitle}</p>
                  <p className="text-sm text-muted-foreground mt-2 flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-green-400" />
-                    أكملت بتاريخ: {quiz.dueDate ? format((quiz.dueDate as any).toDate(), 'PPP') : 'غير معروف'}
+                    أكملت بتاريخ: {quiz.attempt.completedAt ? format(quiz.attempt.completedAt.toDate(), 'PPP') : 'غير معروف'}
                  </p>
               </div>
               <div className="flex items-center gap-4 md:gap-8">
                 <div className="text-center">
-                  <p className="text-2xl font-bold text-primary">--</p>
+                  <p className="text-2xl font-bold text-primary">{quiz.attempt.score}%</p>
                   <p className="text-xs text-muted-foreground">الدرجة</p>
                 </div>
                  <Button variant="outline" disabled>مراجعة الإجابات</Button>

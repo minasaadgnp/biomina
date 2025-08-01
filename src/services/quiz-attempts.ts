@@ -1,0 +1,78 @@
+
+'use client';
+
+import { db } from '@/lib/firebase';
+import {
+  collection,
+  doc,
+  setDoc,
+  getDocs,
+  query,
+  where,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+
+export interface QuizAttempt {
+  id?: string;
+  studentId: string;
+  quizId: string;
+  score: number; // as a percentage
+  answers: Record<string, string>; // questionId: selectedValue
+  status: 'completed';
+  completedAt: Timestamp;
+}
+
+/**
+ * Adds a record of a student's quiz attempt to Firestore.
+ * @param studentId The ID of the student.
+ * @param quizId The ID of the quiz.
+ * @param score The calculated score (e.g., 85 for 85%).
+ * @param answers The student's answers.
+ */
+export const addQuizAttempt = async (
+  studentId: string,
+  quizId: string,
+  score: number,
+  answers: Record<string, string>
+): Promise<void> => {
+  const attemptRef = doc(db, 'quizAttempts', `${studentId}_${quizId}`);
+  await setDoc(attemptRef, {
+    studentId,
+    quizId,
+    score,
+    answers,
+    status: 'completed',
+    completedAt: serverTimestamp(),
+  });
+};
+
+/**
+ * Gets the IDs of all quizzes a student has completed.
+ * @param studentId The ID of the student.
+ * @returns A promise that resolves to a Set of completed quiz IDs.
+ */
+export const getCompletedQuizIds = async (studentId: string): Promise<Set<string>> => {
+    const q = query(collection(db, 'quizAttempts'), where('studentId', '==', studentId));
+    const querySnapshot = await getDocs(q);
+    const completedIds = new Set<string>();
+    querySnapshot.forEach(doc => {
+        completedIds.add(doc.data().quizId);
+    });
+    return completedIds;
+};
+
+/**
+ * Gets all quiz attempts for a specific student.
+ * @param studentId The ID of the student.
+ * @returns A promise that resolves to an array of QuizAttempt objects.
+ */
+export const getStudentAttempts = async (studentId: string): Promise<QuizAttempt[]> => {
+    const q = query(collection(db, 'quizAttempts'), where('studentId', '==', studentId));
+    const querySnapshot = await getDocs(q);
+    
+    return querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+    } as QuizAttempt));
+}
