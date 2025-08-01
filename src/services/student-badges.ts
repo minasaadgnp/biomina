@@ -13,6 +13,8 @@ import {
   serverTimestamp,
   setDoc,
   writeBatch,
+  orderBy,
+  limit,
 } from 'firebase/firestore';
 
 export interface StudentBadge {
