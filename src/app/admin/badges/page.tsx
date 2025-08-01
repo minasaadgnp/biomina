@@ -54,7 +54,7 @@ export default function BadgesPage() {
     name: '',
     description: '',
     imageFile: null,
-    linkedQuizId: '',
+    linkedQuizId: 'no-quiz',
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -102,7 +102,7 @@ export default function BadgesPage() {
         name: '',
         description: '',
         imageFile: null,
-        linkedQuizId: '',
+        linkedQuizId: 'no-quiz',
     });
     setImagePreview(null);
   }
@@ -121,8 +121,8 @@ export default function BadgesPage() {
             imageFile: newBadge.imageFile,
         };
 
-        // Only include linkedQuizId if it's a non-empty string
-        if (newBadge.linkedQuizId) {
+        // Only include linkedQuizId if it's a real quiz ID
+        if (newBadge.linkedQuizId && newBadge.linkedQuizId !== 'no-quiz') {
             badgeData.linkedQuizId = newBadge.linkedQuizId;
         }
 
@@ -220,7 +220,7 @@ export default function BadgesPage() {
                             </div>
                         ) : (
                         <>
-                            <SelectItem value="">بلا اختبار</SelectItem>
+                            <SelectItem value="no-quiz">بلا اختبار</SelectItem>
                             <SelectItem value="perfect_streak_3">سلسلة 3 درجات كاملة</SelectItem>
                             {allQuizzes.map(quiz => (
                                 <SelectItem key={quiz.id} value={quiz.id}>{quiz.title}</SelectItem>
