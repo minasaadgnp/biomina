@@ -41,6 +41,7 @@ export default function BadgesPage() {
   const [allQuizzes, setAllQuizzes] = useState<QuizWithContext[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const [isQuizzesLoading, setQuizzesLoading] = useState(false);
   const [isSaving, setSaving] = useState(false);
   const { toast } = useToast();
 
@@ -57,20 +58,16 @@ export default function BadgesPage() {
   });
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  const fetchPageData = useCallback(async () => {
+  const fetchBadges = useCallback(async () => {
     setLoading(true);
     try {
-      const [badgesData, quizzesData] = await Promise.all([
-        getBadges(),
-        getAllQuizzes(),
-      ]);
+      const badgesData = await getBadges();
       setBadges(badgesData);
-      setAllQuizzes(quizzesData);
     } catch (error) {
       console.error(error);
       toast({
         title: 'خطأ',
-        description: 'فشل في تحميل بيانات الشارات والاختبارات.',
+        description: 'فشل في تحميل الشارات الموجودة.',
         variant: 'destructive',
       });
     } finally {
@@ -79,8 +76,26 @@ export default function BadgesPage() {
   }, [toast]);
 
   useEffect(() => {
-    fetchPageData();
-  }, [fetchPageData]);
+    fetchBadges();
+  }, [fetchBadges]);
+
+  const fetchQuizzes = useCallback(async () => {
+    if (allQuizzes.length > 0) return; // Don't re-fetch if already loaded
+    setQuizzesLoading(true);
+    try {
+        const quizzesData = await getAllQuizzes();
+        setAllQuizzes(quizzesData);
+    } catch (error) {
+        console.error(error);
+        toast({
+            title: 'خطأ',
+            description: 'فشل في تحميل قائمة الاختبارات.',
+            variant: 'destructive',
+        });
+    } finally {
+        setQuizzesLoading(false);
+    }
+  }, [allQuizzes.length, toast]);
 
   const resetForm = () => {
     setNewBadge({
@@ -109,7 +124,7 @@ export default function BadgesPage() {
         toast({ title: "نجاح", description: "تمت إضافة الشارة بنجاح."});
         setDialogOpen(false);
         resetForm();
-        fetchPageData(); // Refresh list
+        fetchBadges(); // Refresh list
     } catch (error) {
         console.error(error);
         toast({ title: "خطأ", description: "فشل في حفظ الشارة.", variant: "destructive" });
@@ -129,17 +144,21 @@ export default function BadgesPage() {
     }
   }
 
+  const handleDialogOpenChange = (isOpen: boolean) => {
+    setDialogOpen(isOpen);
+    if (isOpen) {
+        fetchQuizzes();
+    } else {
+        resetForm();
+    }
+  }
+
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="font-headline text-3xl font-bold">إدارة الشارات</h1>
-        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => {
-            setDialogOpen(isOpen);
-            if (!isOpen) {
-                resetForm();
-            }
-        }}>
+        <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="ml-2 h-4 w-4" /> أضف شارة جديدة
@@ -184,15 +203,23 @@ export default function BadgesPage() {
                     <Label htmlFor="quiz" className="text-right">
                     ربط باختبار
                     </Label>
-                    <Select value={newBadge.linkedQuizId} onValueChange={value => setNewBadge(prev => ({ ...prev, linkedQuizId: value }))}>
+                    <Select value={newBadge.linkedQuizId} onValueChange={value => setNewBadge(prev => ({ ...prev, linkedQuizId: value }))} dir="rtl">
                     <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="اختر اختباراً (اختياري)" />
+                        <SelectValue placeholder={isQuizzesLoading ? "جار التحميل..." : "اختر اختباراً (اختياري)"} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="perfect_streak_3">سلسلة 3 درجات كاملة</SelectItem>
-                        {allQuizzes.map(quiz => (
-                            <SelectItem key={quiz.id} value={quiz.id}>{quiz.title}</SelectItem>
-                        ))}
+                        {isQuizzesLoading ? (
+                             <div className="flex items-center justify-center p-4">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            </div>
+                        ) : (
+                        <>
+                            <SelectItem value="perfect_streak_3">سلسلة 3 درجات كاملة</SelectItem>
+                            {allQuizzes.map(quiz => (
+                                <SelectItem key={quiz.id} value={quiz.id}>{quiz.title}</SelectItem>
+                            ))}
+                        </>
+                        )}
                     </SelectContent>
                     </Select>
                 </div>
@@ -215,7 +242,7 @@ export default function BadgesPage() {
         ) : (
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {badges.map((badge) => (
-          <Card key={badge.id} className="flex flex-col items-center justify-center text-center">
+          <Card key={badge.id} className="flex flex-col items-center text-center">
             <CardHeader>
                 <div className="mx-auto rounded-full bg-accent/20 p-4">
                     <Image

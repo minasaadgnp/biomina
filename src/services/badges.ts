@@ -18,7 +18,7 @@ export interface Badge {
   name: string;
   description: string;
   imageUrl: string;
-  linkedQuizId: string | null; // ID of the quiz required for the badge
+  linkedQuizId: string | null;
   createdAt: Timestamp;
 }
 
