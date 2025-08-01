@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname } from 'next/navigation';
@@ -14,6 +15,7 @@ import {
   Award,
   BookCopy,
   Calendar,
+  Trophy,
 } from 'lucide-react';
 
 const navItems = [
@@ -24,6 +26,7 @@ const navItems = [
   { href: '/admin/quizzes', label: 'الاختبارات', icon: FileText },
   { href: '/admin/schedule', label: 'الجدول الزمني', icon: Calendar },
   { href: '/admin/badges', label: 'شارات', icon: Award },
+  { href: '/admin/leaderboard', label: 'لوحة الصدارة', icon: Trophy },
 ];
 
 export function AdminNav() {
