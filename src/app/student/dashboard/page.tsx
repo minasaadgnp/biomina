@@ -12,10 +12,10 @@ import { useToast } from '@/hooks/use-toast';
 import { format, isPast } from 'date-fns';
 
 const performanceData = [
-  { month: 'يونيو', score: 88 },
-  { month: 'يوليو', score: 92 },
-  { month: 'أغسطس', score: 90 },
-  { month: 'سبتمبر', score: 95 },
+  { month: 'يونيو', score: 0 },
+  { month: 'يوليو', score: 0 },
+  { month: 'أغسطس', score: 0 },
+  { month: 'سبتمبر', score: 0 },
 ];
 
 const chartConfig = {
@@ -24,11 +24,6 @@ const chartConfig = {
     color: 'hsl(var(--primary))',
   },
 };
-
-const recentBadges = [
-    {id: 1, name: "عبقري الوراثة", image: "https://placehold.co/128x128/e6730d/FFFFFF.png", dataAiHint: "golden medal"},
-    {id: 2, name: "مستكشف الخلية", image: "https://placehold.co/128x128/bdac38/FFFFFF.png", dataAiHint: "silver medal"},
-]
 
 export default function StudentDashboardPage() {
     const [activeQuizzes, setActiveQuizzes] = useState<QuizWithContext[]>([]);
@@ -39,7 +34,6 @@ export default function StudentDashboardPage() {
         setLoading(true);
         try {
             const allQuizzes = await getAllQuizzes();
-            // For now, we'll consider quizzes with a future due date as active
             // Later, we'll need to check if the student has already completed it.
             const filteredQuizzes = allQuizzes.filter(quiz => {
                 if (!quiz.dueDate) return false; // Must have a due date
@@ -63,29 +57,14 @@ export default function StudentDashboardPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-            <Card className='bg-primary/10 border-primary/40'>
-                <CardHeader className='flex-row items-start gap-4'>
-                    <div className='mt-1'>
-                        <Info className='h-6 w-6 text-primary' />
-                    </div>
-                    <div>
-                        <CardTitle className='font-headline text-lg'>إشعار جديد!</CardTitle>
-                        <CardDescription>تم إضافة اختبار جديد: "الاختبار الشامل للفصل الأول". آخر موعد للتسليم يوم 1 نوفمبر.</CardDescription>
-                    </div>
-                </CardHeader>
-                <CardFooter>
-                    <Button size="sm">اذهب للاختبار</Button>
-                </CardFooter>
-            </Card>
-
             <div>
                 <h2 className="text-2xl font-headline font-semibold mb-4">الاختبارات النشطة</h2>
                 <div className='space-y-4'>
                     {loading ? (
-                        <div className="flex justify-center items-center h-48 rounded-lg border border-dashed">
+                        <Card className="flex justify-center items-center h-48 rounded-lg border border-dashed">
                             <Loader2 className="h-8 w-8 animate-spin" />
                             <p className="ml-2">جارٍ تحميل الاختبارات...</p>
-                        </div>
+                        </Card>
                     ) : activeQuizzes.length === 0 ? (
                         <Card className='text-center p-8 border-dashed'>
                             <CardContent>
@@ -124,7 +103,7 @@ export default function StudentDashboardPage() {
                 <CardTitle className="font-headline flex items-center gap-2"><TrendingUp className='w-5 h-5' /> نظرة عامة على الأداء</CardTitle>
               </CardHeader>
               <CardContent>
-                <ChartContainer config={chartConfig} className="h-[200px] w-full">
+                 <ChartContainer config={chartConfig} className="h-[200px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={performanceData} margin={{ top: 20, right: 10, bottom: 0, left: -20 }}>
                       <CartesianGrid vertical={false} />
@@ -134,7 +113,7 @@ export default function StudentDashboardPage() {
                         axisLine={false}
                         tickMargin={8}
                       />
-                       <YAxis tickLine={false} axisLine={false} />
+                       <YAxis tickLine={false} axisLine={false} domain={[0, 100]} />
                       <ChartTooltip
                         cursor={false}
                         content={<ChartTooltipContent indicator="dot" />}
@@ -143,34 +122,11 @@ export default function StudentDashboardPage() {
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartContainer>
+                 <p className="text-center text-sm text-muted-foreground mt-4">
+                    لا توجد بيانات أداء لعرضها حتى الآن.
+                </p>
               </CardContent>
             </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline flex items-center gap-2"><Award className='w-5 h-5'/> أحدث الشارات</CardTitle>
-                </CardHeader>
-                <CardContent className='grid grid-cols-3 gap-4'>
-                    {recentBadges.map(badge => (
-                        <div key={badge.id} className='flex flex-col items-center gap-2 text-center'>
-                            <Image src={badge.image} alt={badge.name} width={64} height={64} className="rounded-full" data-ai-hint={badge.dataAiHint} />
-                            <p className='text-xs font-medium'>{badge.name}</p>
-                        </div>
-                    ))}
-                </CardContent>
-                <CardFooter>
-                    <Button variant="secondary" size="sm" className='w-full'>عرض كل الشارات</Button>
-                </CardFooter>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline flex items-center gap-2"><Target className='w-5 h-5'/> إحصائيات سريعة</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-sm">
-                    <div className='flex justify-between'><span>الاختبارات المكتملة</span><span className='font-bold'>8</span></div>
-                    <div className='flex justify-between'><span>متوسط الدرجات</span><span className='font-bold'>91%</span></div>
-                    <div className='flex justify-between'><span>الشارات المكتسبة</span><span className='font-bold'>2</span></div>
-                </CardContent>
-             </Card>
         </div>
     </div>
   );
