@@ -33,7 +33,7 @@ export interface StudentBadge {
  */
 export const getStudentBadges = async (studentId: string): Promise<StudentBadge[]> => {
   const studentBadgesRef = collection(db, 'studentBadges');
-  const q = query(studentBadgesRef, where('studentId', '==', studentId));
+  const q = query(studentBadgesRef, where('studentId', '==', studentId), orderBy('earnedAt', 'desc'));
   const querySnapshot = await getDocs(q);
 
   const earnedBadges: StudentBadge[] = [];
@@ -56,9 +56,6 @@ export const getStudentBadges = async (studentId: string): Promise<StudentBadge[
     }
   }
   
-  // Sort by most recently earned
-  earnedBadges.sort((a,b) => b.earnedAt.toMillis() - a.earnedAt.toMillis());
-
   return earnedBadges;
 };
 
@@ -109,7 +106,7 @@ export const checkAndAwardBadges = async (studentId: string, quizId: string, sco
 
     // 2. Check for "Perfect Score Streak" badge (if score is 100)
     if (score === 100) {
-        const streakBadgeQuery = query(badgesRef, where('linkedQuizId', '==', 'perfect_streak_3'));
+        const streakBadgeQuery = query(badgesRef, where('linkedQuizId', '==', 'perfect_streak_3'), limit(1));
         const streakBadgeSnapshot = await getDocs(streakBadgeQuery);
 
         if (!streakBadgeSnapshot.empty) {
@@ -123,6 +120,7 @@ export const checkAndAwardBadges = async (studentId: string, quizId: string, sco
             );
             const recentAttemptsSnapshot = await getDocs(attemptsQuery);
             
+            // Only check for a streak if the student has at least 3 attempts.
             if (recentAttemptsSnapshot.size >= 3) {
                 const allPerfectScores = recentAttemptsSnapshot.docs.every(attemptDoc => attemptDoc.data().score === 100);
                 if (allPerfectScores) {
