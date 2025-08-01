@@ -12,6 +12,7 @@ import {
   serverTimestamp,
   Timestamp,
   getDoc,
+  orderBy,
 } from 'firebase/firestore';
 
 export interface QuizAttempt {
@@ -91,4 +92,15 @@ export const getStudentAttempts = async (studentId: string): Promise<QuizAttempt
         id: doc.id,
         ...doc.data()
     } as QuizAttempt));
+}
+
+/**
+ * Gets all quiz attempts from all students.
+ * @returns A promise that resolves to an array of all QuizAttempt objects.
+ */
+export const getAllAttempts = async (): Promise<QuizAttempt[]> => {
+    const attemptsRef = collection(db, 'quizAttempts');
+    const q = query(attemptsRef, orderBy('completedAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as QuizAttempt));
 }
