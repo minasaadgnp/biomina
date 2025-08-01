@@ -1,4 +1,5 @@
 'use client';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -16,77 +17,96 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Calendar as CalendarIcon, Edit, Trash2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
-import { useState } from 'react';
-
-const quizzes = [
-  { id: 1, title: 'الوراثة المتقدمة', questions: 25, dueDate: '2024-10-25', status: 'نشط' },
-  { id: 2, title: 'أساسيات بيولوجيا الخلية', questions: 15, dueDate: '2024-10-20', status: 'نشط' },
-  { id: 3, title: 'نهائي النظم البيئية', questions: 50, dueDate: '2024-09-30', status: 'مكتمل' },
-  { id: 4, title: 'مقدمة في علم التشريح البشري', questions: 20, dueDate: '2024-11-01', status: 'مسودة' },
-];
+import { MoreHorizontal, ListTree, Trash2, Loader2, Info } from 'lucide-react';
+import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
+import { format, isPast } from 'date-fns';
+import { getAllQuizzes, deleteQuizAndRefs, QuizWithContext } from '@/services/curriculum';
 
 export default function QuizzesPage() {
-    const [date, setDate] = useState<Date>();
+  const [quizzes, setQuizzes] = useState<QuizWithContext[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchQuizzes = useCallback(async () => {
+    setLoading(true);
+    try {
+      const allQuizzes = await getAllQuizzes();
+      setQuizzes(allQuizzes);
+    } catch (error) {
+      console.error('Failed to fetch quizzes:', error);
+      toast({
+        title: 'خطأ',
+        description: 'فشل في تحميل قائمة الاختبارات.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    fetchQuizzes();
+  }, [fetchQuizzes]);
+
+  const handleDelete = async (quiz: QuizWithContext) => {
+    if (!window.confirm(`هل أنت متأكد من أنك تريد حذف اختبار "${quiz.title}" وكل ما يتعلق به من أسئلة؟`)) return;
+    try {
+        await deleteQuizAndRefs(quiz.chapterId, quiz.lessonId, quiz.id);
+        toast({
+            title: 'نجاح',
+            description: 'تم حذف الاختبار بنجاح.'
+        });
+        fetchQuizzes(); // Refresh the list
+    } catch (error) {
+         console.error('Failed to delete quiz:', error);
+        toast({
+            title: 'خطأ',
+            description: 'فشل في حذف الاختبار.',
+            variant: 'destructive',
+        });
+    }
+  }
+
+  const getStatus = (quiz: QuizWithContext): { text: string; variant: "default" | "secondary" | "outline" | "destructive" } => {
+    if (!quiz.dueDate) return { text: 'مسودة', variant: 'outline' };
+    const dueDate = (quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate);
+    if (isPast(dueDate)) {
+        return { text: 'مكتمل', variant: 'secondary' };
+    }
+    return { text: 'نشط', variant: 'default' };
+  }
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="font-headline">إدارة الاختبارات</CardTitle>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" /> إنشاء اختبار
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
-            <DialogHeader>
-                <DialogTitle className="font-headline">إنشاء اختبار جديد</DialogTitle>
-                <DialogDescription>
-                    قم بملء تفاصيل الاختبار الجديد.
-                </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-                <div className="space-y-2">
-                    <Label htmlFor="title">عنوان الاختبار</Label>
-                    <Input id="title" placeholder="مثال: الاختبار النهائي في علم البيئة" />
-                </div>
-                <div className="space-y-2">
-                    <Label>تاريخ الاستحقاق</Label>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                        <Button
-                            variant={'outline'}
-                            className={cn('w-full justify-start text-left font-normal', !date && 'text-muted-foreground')}
-                        >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {date ? format(date, 'PPP') : <span>اختر تاريخًا</span>}
-                        </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                        <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
-                        </PopoverContent>
-                    </Popover>
-                </div>
-            </div>
-            <DialogFooter>
-                <Button type="submit">حفظ الاختبار</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button asChild variant="outline">
+          <Link href="/admin/curriculum">
+            إنشاء اختبار جديد من المنهج
+          </Link>
+        </Button>
       </CardHeader>
       <CardContent>
+         {loading ? (
+            <div className="flex justify-center items-center h-48">
+                <Loader2 className="h-8 w-8 animate-spin" />
+                <p className="ml-2">جارٍ تحميل الاختبارات...</p>
+            </div>
+        ) : quizzes.length === 0 ? (
+             <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
+                <Info className="h-12 w-12 text-muted-foreground" />
+                <h3 className="mt-4 text-lg font-semibold">لا توجد اختبارات</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                لم يتم إنشاء أي اختبارات بعد. اذهب إلى صفحة المنهج لإنشاء اختبار جديد.
+                </p>
+          </div>
+        ) : (
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>العنوان</TableHead>
-              <TableHead>الأسئلة</TableHead>
+              <TableHead>المنهج</TableHead>
               <TableHead>تاريخ الاستحقاق</TableHead>
               <TableHead>الحالة</TableHead>
               <TableHead>
@@ -95,23 +115,24 @@ export default function QuizzesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {quizzes.map((quiz) => (
+            {quizzes.map((quiz) => {
+              const status = getStatus(quiz);
+              const dueDate = quiz.dueDate ? ((quiz.dueDate as any).toDate ? (quiz.dueDate as any).toDate() : new Date(quiz.dueDate)) : null;
+
+              return (
               <TableRow key={quiz.id}>
                 <TableCell className="font-medium">{quiz.title}</TableCell>
-                <TableCell>{quiz.questions}</TableCell>
-                <TableCell>{quiz.dueDate}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  <div>{quiz.chapterTitle}</div>
+                  <div className="text-xs">{quiz.lessonTitle}</div>
+                </TableCell>
+                <TableCell>{dueDate ? format(dueDate, 'PPP') : 'غير محدد'}</TableCell>
                 <TableCell>
                   <Badge
-                    variant={
-                      quiz.status === 'نشط'
-                        ? 'default'
-                        : quiz.status === 'مكتمل'
-                        ? 'secondary'
-                        : 'outline'
-                    }
-                    className={quiz.status === 'نشط' ? "bg-green-500/80 text-primary-foreground" : ""}
+                    variant={status.variant}
+                    className={status.text === 'نشط' ? "bg-green-500/80 text-primary-foreground" : ""}
                   >
-                    {quiz.status}
+                    {status.text}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -123,17 +144,22 @@ export default function QuizzesPage() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem><Edit className="mr-2 h-4 w-4" /> تعديل</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">
+                      <DropdownMenuItem asChild>
+                        <Link href={`/admin/quizzes/${quiz.id}?chapterId=${quiz.chapterId}&lessonId=${quiz.lessonId}`}>
+                          <ListTree className="mr-2 h-4 w-4" /> إدارة الأسئلة
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(quiz)}>
                         <Trash2 className="mr-2 h-4 w-4" /> حذف
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )})}
           </TableBody>
         </Table>
+        )}
       </CardContent>
     </Card>
   );

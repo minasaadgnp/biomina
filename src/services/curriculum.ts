@@ -14,12 +14,19 @@ import {
   serverTimestamp,
   Timestamp,
   updateDoc,
+  collectionGroup,
 } from 'firebase/firestore';
 
 // Data Structures
 export interface Quiz {
   id?: string;
   title: string;
+  dueDate?: Timestamp | Date;
+  timing?: {
+    type: 'total' | 'perQuestion';
+    totalTime: number | null; // in minutes
+    timePerQuestion: number | null; // in seconds
+  };
   createdAt?: Timestamp;
 }
 
@@ -35,6 +42,14 @@ export interface Chapter {
   title: string;
   createdAt: Timestamp;
   lessons: Lesson[];
+}
+
+export interface QuizWithContext extends Quiz {
+    id: string;
+    chapterId: string;
+    chapterTitle: string;
+    lessonId: string;
+    lessonTitle: string;
 }
 
 // --- Chapter Operations ---
@@ -99,17 +114,17 @@ export const deleteLesson = async (chapterId: string, lessonId: string): Promise
 
 // --- Quiz Operations ---
 
-export const addQuiz = async (chapterId: string, lessonId: string, title: string): Promise<void> => {
+export const addQuiz = async (chapterId: string, lessonId: string, quizData: Partial<Quiz>): Promise<void> => {
     const quizzesRef = collection(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes');
     await addDoc(quizzesRef, {
-        title,
+        ...quizData,
         createdAt: serverTimestamp(),
     });
 };
 
-export const updateQuiz = async (chapterId: string, lessonId: string, quizId: string, title: string): Promise<void> => {
+export const updateQuiz = async (chapterId: string, lessonId: string, quizId: string, quizData: Partial<Quiz>): Promise<void> => {
     const quizRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes', quizId);
-    await updateDoc(quizRef, { title });
+    await updateDoc(quizRef, quizData);
 }
 
 export const deleteQuiz = async (chapterId: string, lessonId: string, quizId: string): Promise<void> => {
@@ -117,6 +132,25 @@ export const deleteQuiz = async (chapterId: string, lessonId: string, quizId: st
     await deleteDoc(quizRef);
 };
 
+// This function also deletes related quizQuestions entries.
+export const deleteQuizAndRefs = async (chapterId: string, lessonId: string, quizId: string): Promise<void> => {
+  const batch = writeBatch(db);
+  
+  // 1. Delete the quiz document
+  const quizRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes', quizId);
+  batch.delete(quizRef);
+  
+  // 2. Find and delete related documents in quizQuestions
+  const quizQuestionsRef = collection(db, 'quizQuestions');
+  const q = query(quizQuestionsRef, where('quizId', '==', quizId));
+  const snapshot = await getDocs(q);
+  snapshot.forEach(doc => {
+    batch.delete(doc.ref);
+  });
+
+  // 3. Commit the batch
+  await batch.commit();
+}
 
 // --- Data Fetching ---
 
@@ -168,4 +202,31 @@ export const getCurriculum = async (): Promise<Chapter[]> => {
   return chapters;
 };
 
+export const getAllQuizzes = async (): Promise<QuizWithContext[]> => {
+    const chaptersSnapshot = await getDocs(query(collection(db, 'curriculum'), orderBy('createdAt')));
     
+    const allQuizzes: QuizWithContext[] = [];
+
+    for (const chapterDoc of chaptersSnapshot.docs) {
+        const chapterData = chapterDoc.data();
+        const lessonsSnapshot = await getDocs(query(collection(db, 'curriculum', chapterDoc.id, 'lessons'), orderBy('createdAt')));
+
+        for (const lessonDoc of lessonsSnapshot.docs) {
+            const lessonData = lessonDoc.data();
+            const quizzesSnapshot = await getDocs(query(collection(db, 'curriculum', chapterDoc.id, 'lessons', lessonDoc.id, 'quizzes'), orderBy('createdAt')));
+
+            for (const quizDoc of quizzesSnapshot.docs) {
+                const quizData = quizDoc.data();
+                allQuizzes.push({
+                    id: quizDoc.id,
+                    ...quizData,
+                    chapterId: chapterDoc.id,
+                    chapterTitle: chapterData.title,
+                    lessonId: lessonDoc.id,
+                    lessonTitle: lessonData.title
+                } as QuizWithContext);
+            }
+        }
+    }
+    return allQuizzes;
+}

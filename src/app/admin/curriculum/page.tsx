@@ -10,12 +10,17 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2, ListTree } from 'lucide-react';
+import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2, ListTree, Calendar as CalendarIcon } from 'lucide-react';
 import { Chapter, Lesson, Quiz, getCurriculum, addChapter, deleteChapter, updateChapter, addLesson, deleteLesson, updateLesson, addQuiz, deleteQuiz, updateQuiz } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function CurriculumPage() {
     const [curriculum, setCurriculum] = useState<Chapter[]>([]);
@@ -30,14 +35,28 @@ export default function CurriculumPage() {
     // State for Add/Edit Lesson Dialog
     const [isLessonDialogOpen, setLessonDialogOpen] = useState(false);
     const [newLessonTitle, setNewLessonTitle] = useState('');
-    const [currentChapterId, setCurrentChapterId] = useState<string | null>(null);
+    const [currentChapterIdForLesson, setCurrentChapterIdForLesson] = useState<string | null>(null);
     const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
 
     // State for Add/Edit Quiz Dialog
     const [isQuizDialogOpen, setQuizDialogOpen] = useState(false);
-    const [newQuizTitle, setNewQuizTitle] = useState('');
-    const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
     const [editingQuiz, setEditingQuiz] = useState<Quiz | null>(null);
+    const [currentChapterIdForQuiz, setCurrentChapterIdForQuiz] = useState<string | null>(null);
+    const [currentLessonIdForQuiz, setCurrentLessonIdForQuiz] = useState<string | null>(null);
+    const [quizForm, setQuizForm] = useState<{
+        title: string;
+        dueDate: Date | undefined;
+        timingType: 'total' | 'perQuestion';
+        totalTime: string; // in minutes
+        timePerQuestion: string; // in seconds
+    }>({
+        title: '',
+        dueDate: undefined,
+        timingType: 'total',
+        totalTime: '20',
+        timePerQuestion: '60',
+    });
+
 
     const fetchCurriculum = useCallback(async () => {
         setLoading(true);
@@ -60,6 +79,17 @@ export default function CurriculumPage() {
         fetchCurriculum();
     }, [fetchCurriculum]);
     
+    // --- Reset and Open Dialogs ---
+    const resetQuizForm = () => {
+        setQuizForm({
+            title: '',
+            dueDate: undefined,
+            timingType: 'total',
+            totalTime: '20',
+            timePerQuestion: '60',
+        });
+    };
+
     // Chapter Handlers
     const openAddChapterDialog = () => {
         setEditingChapter(null);
@@ -107,27 +137,27 @@ export default function CurriculumPage() {
     // Lesson Handlers
     const openAddLessonDialog = (chapterId: string) => {
         setEditingLesson(null);
-        setCurrentChapterId(chapterId);
+        setCurrentChapterIdForLesson(chapterId);
         setNewLessonTitle('');
         setLessonDialogOpen(true);
     };
 
     const openEditLessonDialog = (chapterId: string, lesson: Lesson) => {
         setEditingLesson(lesson);
-        setCurrentChapterId(chapterId);
+        setCurrentChapterIdForLesson(chapterId);
         setNewLessonTitle(lesson.title);
         setLessonDialogOpen(true);
     }
     
     const handleLessonSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newLessonTitle || !currentChapterId) return;
+        if (!newLessonTitle || !currentChapterIdForLesson) return;
         try {
             if (editingLesson) {
-                await updateLesson(currentChapterId, editingLesson.id!, newLessonTitle);
+                await updateLesson(currentChapterIdForLesson, editingLesson.id!, newLessonTitle);
                 toast({ title: "نجاح", description: "تم تحديث الدرس بنجاح." });
             } else {
-                await addLesson(currentChapterId, newLessonTitle);
+                await addLesson(currentChapterIdForLesson, newLessonTitle);
                 toast({ title: "نجاح", description: "تمت إضافة الدرس بنجاح." });
             }
             setLessonDialogOpen(false);
@@ -153,29 +183,46 @@ export default function CurriculumPage() {
     // Quiz Handlers
     const openAddQuizDialog = (chapterId: string, lessonId: string) => {
         setEditingQuiz(null);
-        setCurrentChapterId(chapterId);
-        setCurrentLessonId(lessonId);
-        setNewQuizTitle('');
+        setCurrentChapterIdForQuiz(chapterId);
+        setCurrentLessonIdForQuiz(lessonId);
+        resetQuizForm();
         setQuizDialogOpen(true);
     };
 
     const openEditQuizDialog = (chapterId: string, lessonId: string, quiz: Quiz) => {
         setEditingQuiz(quiz);
-        setCurrentChapterId(chapterId);
-        setCurrentLessonId(lessonId);
-        setNewQuizTitle(quiz.title);
+        setCurrentChapterIdForQuiz(chapterId);
+        setCurrentLessonIdForQuiz(lessonId);
+        setQuizForm({
+            title: quiz.title,
+            dueDate: quiz.dueDate ? (quiz.dueDate as any).toDate() : undefined,
+            timingType: quiz.timing?.type || 'total',
+            totalTime: String(quiz.timing?.totalTime || '20'),
+            timePerQuestion: String(quiz.timing?.timePerQuestion || '60'),
+        })
         setQuizDialogOpen(true);
     }
     
     const handleQuizSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newQuizTitle || !currentChapterId || !currentLessonId) return;
+        if (!quizForm.title || !currentChapterIdForQuiz || !currentLessonIdForQuiz) return;
+        
+        const quizData: Partial<Quiz> = {
+            title: quizForm.title,
+            dueDate: quizForm.dueDate,
+            timing: {
+                type: quizForm.timingType,
+                totalTime: quizForm.timingType === 'total' ? Number(quizForm.totalTime) : null,
+                timePerQuestion: quizForm.timingType === 'perQuestion' ? Number(quizForm.timePerQuestion) : null,
+            }
+        };
+
         try {
             if (editingQuiz) {
-                await updateQuiz(currentChapterId, currentLessonId, editingQuiz.id!, newQuizTitle);
+                await updateQuiz(currentChapterIdForQuiz, currentLessonIdForQuiz, editingQuiz.id!, quizData);
                 toast({ title: "نجاح", description: "تم تحديث الاختبار بنجاح." });
             } else {
-                await addQuiz(currentChapterId, currentLessonId, newQuizTitle);
+                await addQuiz(currentChapterIdForQuiz, currentLessonIdForQuiz, quizData);
                 toast({ title: "نجاح", description: "تمت إضافة الاختبار بنجاح." });
             }
             setQuizDialogOpen(false);
@@ -330,22 +377,75 @@ export default function CurriculumPage() {
       </Dialog>
 
       {/* Quiz Dialog */}
-      <Dialog open={isQuizDialogOpen} onOpenChange={setQuizDialogOpen}>
-        <DialogContent>
-          <form onSubmit={handleQuizSubmit}>
-            <DialogHeader>
-              <DialogTitle>{editingQuiz ? 'تعديل الاختبار' : 'إضافة اختبار جديد'}</DialogTitle>
-            </DialogHeader>
-            <div className="py-4">
-              <Label htmlFor="quiz-title">عنوان الاختبار</Label>
-              <Input id="quiz-title" value={newQuizTitle} onChange={(e) => setNewQuizTitle(e.target.value)} placeholder="مثال: اختبار قصير عن تركيب الخلية" />
-            </div>
-            <DialogFooter>
-              <Button type="submit">حفظ</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+        <Dialog open={isQuizDialogOpen} onOpenChange={setQuizDialogOpen}>
+            <DialogContent className="sm:max-w-[500px]">
+                <form onSubmit={handleQuizSubmit}>
+                    <DialogHeader>
+                        <DialogTitle className="font-headline">{editingQuiz ? 'تعديل الاختبار' : 'إنشاء اختبار جديد'}</DialogTitle>
+                        <DialogDescription>
+                            قم بملء تفاصيل الاختبار. يمكنك إضافة الأسئلة لاحقًا.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="title">عنوان الاختبار</Label>
+                            <Input id="title" placeholder="مثال: اختبار قصير عن الوراثة" value={quizForm.title} onChange={e => setQuizForm({...quizForm, title: e.target.value})} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>تاريخ الاستحقاق</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <Button
+                                    variant={'outline'}
+                                    className={cn('w-full justify-start text-left font-normal', !quizForm.dueDate && 'text-muted-foreground')}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {quizForm.dueDate ? format(quizForm.dueDate, 'PPP') : <span>اختر تاريخًا</span>}
+                                </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                <Calendar mode="single" selected={quizForm.dueDate} onSelect={date => setQuizForm({...quizForm, dueDate: date})} initialFocus />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        <div className='space-y-2'>
+                            <Label>نظام التوقيت</Label>
+                            <RadioGroup 
+                                value={quizForm.timingType} 
+                                onValueChange={(value: 'total' | 'perQuestion') => setQuizForm({...quizForm, timingType: value})}
+                                className='flex gap-4'
+                            >
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="total" id="r1" />
+                                    <Label htmlFor="r1">وقت إجمالي للاختبار</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="perQuestion" id="r2" />
+                                    <Label htmlFor="r2">وقت محدد لكل سؤال</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        {quizForm.timingType === 'total' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="total-time">المدة الإجمالية (بالدقائق)</Label>
+                                <Input id="total-time" type="number" placeholder="20" value={quizForm.totalTime} onChange={e => setQuizForm({...quizForm, totalTime: e.target.value})}/>
+                            </div>
+                        )}
+                        {quizForm.timingType === 'perQuestion' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="per-question-time">الوقت لكل سؤال (بالثواني)</Label>
+                                <Input id="per-question-time" type="number" placeholder="60" value={quizForm.timePerQuestion} onChange={e => setQuizForm({...quizForm, timePerQuestion: e.target.value})}/>
+                            </div>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit">
+                            {editingQuiz ? 'حفظ التعديلات' : 'حفظ وإنشاء الاختبار'}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }
