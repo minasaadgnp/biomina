@@ -157,7 +157,9 @@ export default function StudentQuizzesPage() {
                   <p className="text-2xl font-bold text-primary">{quiz.attempt.score}%</p>
                   <p className="text-xs text-muted-foreground">الدرجة</p>
                 </div>
-                 <Button variant="outline" disabled={!quiz.allowReview}>مراجعة الإجابات</Button>
+                 <Button variant="outline" disabled={!quiz.allowReview} asChild>
+                    <Link href={`/student/review/${quiz.id}`}>مراجعة الإجابات</Link>
+                 </Button>
               </div>
             </Card>
           ))}

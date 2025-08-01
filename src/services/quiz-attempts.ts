@@ -11,6 +11,7 @@ import {
   where,
   serverTimestamp,
   Timestamp,
+  getDoc,
 } from 'firebase/firestore';
 
 export interface QuizAttempt {
@@ -46,6 +47,21 @@ export const addQuizAttempt = async (
     completedAt: serverTimestamp(),
   });
 };
+
+/**
+ * Gets a specific quiz attempt for a student.
+ * @param studentId The ID of the student.
+ * @param quizId The ID of the quiz.
+ * @returns A promise that resolves to the QuizAttempt object or null if not found.
+ */
+export const getStudentAttempt = async (studentId: string, quizId: string): Promise<QuizAttempt | null> => {
+    const attemptRef = doc(db, 'quizAttempts', `${studentId}_${quizId}`);
+    const docSnap = await getDoc(attemptRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as QuizAttempt;
+    }
+    return null;
+}
 
 /**
  * Gets the IDs of all quizzes a student has completed.
