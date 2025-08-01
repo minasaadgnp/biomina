@@ -237,7 +237,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                                                         <TableCell>
                                                             <div className='flex items-start gap-2'>
                                                                 {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={40} height={40} className="rounded-md object-contain" />}
-                                                                <span className="font-medium">{q.text}</span>
+                                                                <span className="font-medium">{q.serialId} - {q.text}</span>
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
@@ -281,7 +281,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                             <TableBody>
                                 {quizQuestions.map((question) => (
                                     <TableRow key={question.id}>
-                                        <TableCell className="font-medium">{question.text}</TableCell>
+                                        <TableCell className="font-medium">{question.serialId} - {question.text}</TableCell>
                                         <TableCell>
                                             <Badge variant="outline">اختيار من متعدد</Badge>
                                         </TableCell>

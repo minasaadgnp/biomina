@@ -74,6 +74,8 @@ export default function QuestionsPage() {
     }
   }
 
+  let questionCounter = 0;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -121,42 +123,45 @@ export default function QuestionsPage() {
                 {group.lessons.map(lesson => (
                     <div key={lesson.lessonId}>
                         <h4 className='font-semibold text-base mb-2'>{lesson.lessonTitle}</h4>
-                        {lesson.questions.map((q) => (
-                        <div key={q.id} className="rounded-md border p-4 mb-3">
-                            <div className="flex items-start justify-between">
-                                <div className='flex-grow pr-4'>
-                                  <p className="font-semibold">{q.id} - {q.text}</p>
-                                  {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={150} height={150} className="mt-2 rounded-md object-contain" />}
-                                </div>
-                                <div className="flex items-center gap-1 flex-shrink-0">
-                                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(q)}><Edit className="h-4 w-4" /></Button>
-                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(q.id)}><Trash2 className="h-4 w-4" /></Button>
-                                </div>
-                            </div>
-                            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                {q.choices.map((choice, i) => (
-                                    <div key={i} className={`flex items-center gap-2 rounded-md p-2 text-sm ${
-                                        choice.value === q.answer
-                                        ? 'bg-green-500/10 text-green-300'
-                                        : 'bg-muted/50'
-                                    }`}>
-                                        {choice.value === q.answer && <CheckCircle className="h-4 w-4 flex-shrink-0" />}
-                                        {choice.type === 'text' ? (
-                                            <span>{choice.value}</span>
-                                        ) : (
-                                            <Image src={choice.value} alt={`خيار ${i+1}`} width={60} height={60} className="rounded-md object-contain" />
-                                        )}
+                        {lesson.questions.map((q) => {
+                          questionCounter++;
+                          return (
+                            <div key={q.id} className="rounded-md border p-4 mb-3">
+                                <div className="flex items-start justify-between">
+                                    <div className='flex-grow pr-4'>
+                                      <p className="font-semibold">{q.serialId} - {q.text}</p>
+                                      {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={150} height={150} className="mt-2 rounded-md object-contain" />}
                                     </div>
-                                ))}
-                            </div>
-                            {q.explanation && (
-                                <div className="mt-4 rounded-md border border-dashed border-primary/50 bg-primary/10 p-3 text-sm">
-                                    <p className="font-semibold text-primary">شرح:</p>
-                                    <p className="text-muted-foreground">{q.explanation}</p>
+                                    <div className="flex items-center gap-1 flex-shrink-0">
+                                        <Button variant="ghost" size="icon" onClick={() => openEditDialog(q)}><Edit className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => handleDelete(q.id)}><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
                                 </div>
-                            )}
-                        </div>
-                        ))}
+                                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    {q.choices.map((choice, i) => (
+                                        <div key={i} className={`flex items-center gap-2 rounded-md p-2 text-sm ${
+                                            choice.value === q.answer
+                                            ? 'bg-green-500/10 text-green-300'
+                                            : 'bg-muted/50'
+                                        }`}>
+                                            {choice.value === q.answer && <CheckCircle className="h-4 w-4 flex-shrink-0" />}
+                                            {choice.type === 'text' ? (
+                                                <span>{choice.value}</span>
+                                            ) : (
+                                                <Image src={choice.value} alt={`خيار ${i+1}`} width={60} height={60} className="rounded-md object-contain" />
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                                {q.explanation && (
+                                    <div className="mt-4 rounded-md border border-dashed border-primary/50 bg-primary/10 p-3 text-sm">
+                                        <p className="font-semibold text-primary">شرح:</p>
+                                        <p className="text-muted-foreground">{q.explanation}</p>
+                                    </div>
+                                )}
+                            </div>
+                          )
+                        })}
                     </div>
                 ))}
               </div>

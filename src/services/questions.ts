@@ -24,6 +24,7 @@ export interface Choice {
 
 export interface Question {
   id: string;
+  serialId: number;
   chapterId: string;
   lessonId: string;
   text: string;
@@ -59,7 +60,7 @@ export const uploadImage = async (file: File): Promise<string> => {
 
 // --- Question Operations ---
 
-export const addQuestion = async (question: Omit<Question, 'id'>): Promise<string> => {
+export const addQuestion = async (question: Omit<Question, 'id' | 'serialId'>): Promise<string> => {
   const questionsRef = collection(db, 'questions');
   const docRef = await addDoc(questionsRef, {
     ...question,
@@ -68,7 +69,7 @@ export const addQuestion = async (question: Omit<Question, 'id'>): Promise<strin
   return docRef.id;
 };
 
-export const updateQuestion = async (questionId: string, question: Partial<Omit<Question, 'id'>>): Promise<void> => {
+export const updateQuestion = async (questionId: string, question: Partial<Omit<Question, 'id' | 'serialId'>>): Promise<void> => {
     const questionRef = doc(db, 'questions', questionId);
     await updateDoc(questionRef, {
         ...question,
@@ -107,8 +108,8 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
     const questionSnapshot = await getDocs(q);
 
     const questions: Question[] = [];
-    questionSnapshot.forEach((doc) => {
-        questions.push({ id: doc.id, ...doc.data() } as Question);
+    questionSnapshot.forEach((doc, index) => {
+        questions.push({ id: doc.id, serialId: index + 1, ...doc.data() } as Question);
     });
 
     // 3. Group questions efficiently in-memory

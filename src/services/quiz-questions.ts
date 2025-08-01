@@ -13,6 +13,7 @@ import {
   where,
   documentId,
   collectionGroup,
+  orderBy,
 } from 'firebase/firestore';
 import { Question } from './questions';
 
@@ -60,7 +61,17 @@ export const getQuizQuestions = async (quizId: string): Promise<Question[]> => {
   const questionsQuery = query(questionsRef, where(documentId(), 'in', questionIds));
   const questionsSnapshot = await getDocs(questionsQuery);
 
-  return questionsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Question));
+  const allQuestions = questionsSnapshot.docs.map((doc, index) => ({ id: doc.id, serialId: 0, ...doc.data() } as Question));
+  
+  // We need to fetch all questions to get the correct serial ID. This is not ideal but works.
+  // A better solution might be storing the serial ID in the question document itself.
+  const allQuestionsInBankSnapshot = await getDocs(query(collection(db, 'questions'), orderBy('createdAt', 'asc')));
+  const allQuestionIdsInBank = allQuestionsInBankSnapshot.docs.map(doc => doc.id);
+
+  return allQuestions.map(q => {
+      const serialId = allQuestionIdsInBank.indexOf(q.id) + 1;
+      return {...q, serialId};
+  });
 };
 
 /**
@@ -75,7 +86,7 @@ export const getAvailableQuestions = async (quizId: string): Promise<Question[]>
   const existingIdsSet = new Set(existingQuestionIds);
   
   // 2. Get all questions from the question bank
-  const allQuestionsSnapshot = await getDocs(collection(db, 'questions'));
+  const allQuestionsSnapshot = await getDocs(query(collection(db, 'questions'), orderBy('createdAt', 'asc')));
 
   // 3. Filter out the ones that are already in the quiz
   const availableQuestions: Question[] = [];
@@ -83,9 +94,9 @@ export const getAvailableQuestions = async (quizId: string): Promise<Question[]>
   // We need to fetch chapter and lesson titles for display
   const curriculumCache = new Map<string, { chapter: string, lesson: string }>();
 
-  for (const docSnap of allQuestionsSnapshot.docs) {
+  for (const [index, docSnap] of allQuestionsSnapshot.docs.entries()) {
     if (!existingIdsSet.has(docSnap.id)) {
-      const questionData = docSnap.data() as Omit<Question, 'id'>;
+      const questionData = docSnap.data() as Omit<Question, 'id' | 'serialId'>;
       let chapterTitle = '...';
       let lessonTitle = '...';
 
@@ -107,6 +118,7 @@ export const getAvailableQuestions = async (quizId: string): Promise<Question[]>
 
       availableQuestions.push({ 
         id: docSnap.id, 
+        serialId: index + 1,
         ...questionData,
         chapterTitle,
         lessonTitle

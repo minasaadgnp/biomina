@@ -28,7 +28,7 @@ interface QuestionFormDialogProps {
   children?: React.ReactNode;
   initialData?: Question | null;
   curriculum?: CurriculumChapter[];
-  onSave?: (data: Omit<Question, 'id'>) => void; // For quiz page usage
+  onSave?: (data: Omit<Question, 'id' | 'serialId'>) => void; // For quiz page usage
   isSaving?: boolean;
   chapterId?: string; // Pre-filled from quiz page
   lessonId?: string; // Pre-filled from quiz page
@@ -304,7 +304,7 @@ export function QuestionFormDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" disabled={!!isSaving}>
               {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {isEditMode ? 'حفظ التعديلات' : 'حفظ السؤال'}
             </Button>
