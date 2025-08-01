@@ -13,7 +13,9 @@ import {
   Timestamp,
   getDoc,
   orderBy,
+  limit,
 } from 'firebase/firestore';
+import { checkAndAwardBadges } from './student-badges';
 
 export interface QuizAttempt {
   id?: string;
@@ -47,6 +49,9 @@ export const addQuizAttempt = async (
     status: 'completed',
     completedAt: serverTimestamp(),
   });
+
+  // After saving the attempt, check if any badges should be awarded.
+  await checkAndAwardBadges(studentId, quizId, score);
 };
 
 /**
@@ -85,7 +90,11 @@ export const getCompletedQuizIds = async (studentId: string): Promise<Set<string
  * @returns A promise that resolves to an array of QuizAttempt objects.
  */
 export const getStudentAttempts = async (studentId: string): Promise<QuizAttempt[]> => {
-    const q = query(collection(db, 'quizAttempts'), where('studentId', '==', studentId));
+    const q = query(
+        collection(db, 'quizAttempts'), 
+        where('studentId', '==', studentId),
+        orderBy('completedAt', 'desc')
+    );
     const querySnapshot = await getDocs(q);
     
     return querySnapshot.docs.map(doc => ({

@@ -1,55 +1,76 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Award, Download, TrendingUp, User, Camera } from "lucide-react";
+import { Award, Download, TrendingUp, CheckCircle, Camera, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { getCurrentStudent, StudentWithId } from '@/services/auth';
+import { useToast } from '@/hooks/use-toast';
+import { getStudentBadges, StudentBadge } from '@/services/student-badges';
+import { getStudentAttempts, QuizAttempt } from '@/services/quiz-attempts';
+import { getAllQuizzes } from '@/services/curriculum';
+import { format } from 'date-fns';
 
-const badges = [
-  {
-    id: 1,
-    name: 'عبقري الوراثة',
-    description: 'درجة كاملة في اختبار الوراثة المتقدم.',
-    image: 'https://placehold.co/128x128/e6730d/FFFFFF.png',
-    dataAiHint: 'golden medal',
-    date: '20 أكتوبر 2024'
-  },
-  {
-    id: 2,
-    name: 'مستكشف الخلية',
-    description: 'أتقن أساسيات بيولوجيا الخلية.',
-    image: 'https://placehold.co/128x128/bdac38/FFFFFF.png',
-    dataAiHint: 'silver medal',
-    date: '12 أكتوبر 2024'
-  },
-   {
-    id: 3,
-    name: 'سلسلة مثالية',
-    description: 'حقق 3 درجات كاملة على التوالي.',
-    image: 'https://placehold.co/128x128/8a9a5b/FFFFFF.png',
-    dataAiHint: 'trophy icon',
-    date: '20 أكتوبر 2024'
-  },
-];
+interface ProfileStats {
+    averageScore: number;
+    completedQuizzes: number;
+    totalQuizzes: number;
+    totalBadges: number;
+}
 
 
 export default function StudentProfilePage() {
     const [student, setStudent] = useState<StudentWithId | null>(null);
     const [avatarUrl, setAvatarUrl] = useState('https://placehold.co/100x100.png');
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const [loading, setLoading] = useState(true);
+    const [badges, setBadges] = useState<StudentBadge[]>([]);
+    const [stats, setStats] = useState<ProfileStats | null>(null);
+    const { toast } = useToast();
+
+    const fetchData = useCallback(async (studentId: string) => {
+        setLoading(true);
+        try {
+            const [studentBadges, studentAttempts, allQuizzes] = await Promise.all([
+                getStudentBadges(studentId),
+                getStudentAttempts(studentId),
+                getAllQuizzes(),
+            ]);
+            
+            setBadges(studentBadges);
+
+            // Calculate stats
+            const completedQuizzes = studentAttempts.length;
+            const totalQuizzes = allQuizzes.length;
+            const totalBadges = studentBadges.length;
+            const averageScore = completedQuizzes > 0 
+                ? Math.round(studentAttempts.reduce((acc, attempt) => acc + attempt.score, 0) / completedQuizzes)
+                : 0;
+            
+            setStats({ averageScore, completedQuizzes, totalQuizzes, totalBadges });
+
+        } catch (error) {
+            console.error("Failed to fetch profile data:", error);
+            toast({ title: 'خطأ', description: 'فشل في تحميل بيانات الملف الشخصي.', variant: 'destructive' });
+        } finally {
+            setLoading(false);
+        }
+    }, [toast]);
 
     useEffect(() => {
         const currentStudent = getCurrentStudent();
         setStudent(currentStudent);
         if (currentStudent) {
             setAvatarUrl(`https://placehold.co/100x100.png?text=${currentStudent.name.substring(0,2)}`)
+            fetchData(currentStudent.id);
+        } else {
+            setLoading(false);
         }
-    }, [])
+    }, [fetchData])
 
     const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
@@ -57,6 +78,7 @@ export default function StudentProfilePage() {
             setAvatarUrl(URL.createObjectURL(file));
             // Here you would typically call a service to upload the file
             // e.g., uploadProfilePicture(file).then(newUrl => setAvatarUrl(newUrl));
+            toast({ title: 'تم تغيير الصورة', description: 'سيتم حفظ صورتك الجديدة.' });
         }
     };
 
@@ -64,8 +86,30 @@ export default function StudentProfilePage() {
         fileInputRef.current?.click();
     };
 
+    const handleDownloadBadge = async (badge: StudentBadge) => {
+        try {
+            const response = await fetch(badge.imageUrl);
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${badge.name}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            toast({ title: "خطأ", description: "فشل في تنزيل الشارة.", variant: "destructive"})
+        }
+    }
+
+
     if (!student) {
-        return null; // or a loading spinner
+        return (
+             <div className="flex h-full items-center justify-center">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+        )
     }
 
     return (
@@ -107,18 +151,18 @@ export default function StudentProfilePage() {
                         <TrendingUp className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">91%</div>
-                        <p className="text-xs text-muted-foreground">بناءً على آخر 5 اختبارات</p>
+                        {loading || !stats ? <Loader2 className="h-6 w-6 animate-spin"/> : <div className="text-2xl font-bold">{stats.averageScore}%</div>}
+                        <p className="text-xs text-muted-foreground">متوسط الدرجات في جميع الاختبارات</p>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader className="flex flex-row items-center justify-between pb-2">
                         <CardTitle className="text-sm font-medium">الاختبارات المكتملة</CardTitle>
-                        <User className="h-4 w-4 text-muted-foreground" />
+                        <CheckCircle className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">8</div>
-                        <p className="text-xs text-muted-foreground">من أصل 10 اختبارات متاحة</p>
+                        {loading || !stats ? <Loader2 className="h-6 w-6 animate-spin"/> : <div className="text-2xl font-bold">{stats.completedQuizzes} / {stats.totalQuizzes}</div>}
+                        <p className="text-xs text-muted-foreground">اختبار مكتمل من الإجمالي</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -127,7 +171,7 @@ export default function StudentProfilePage() {
                         <Award className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">3</div>
+                       {loading || !stats ? <Loader2 className="h-6 w-6 animate-spin"/> : <div className="text-2xl font-bold">{stats.totalBadges}</div>}
                         <p className="text-xs text-muted-foreground">أحسنت صنعًا!</p>
                     </CardContent>
                 </Card>
@@ -139,19 +183,33 @@ export default function StudentProfilePage() {
                     <CardDescription>هذه هي جميع الشارات التي حصلت عليها. عمل رائع!</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {badges.map(badge => (
-                        <div key={badge.id} className="flex items-center gap-4 rounded-lg border p-4">
-                            <Image src={badge.image} alt={badge.name} width={64} height={64} className="rounded-full" data-ai-hint={badge.dataAiHint} />
-                            <div className="flex-grow">
-                                <h3 className="font-semibold">{badge.name}</h3>
-                                <p className="text-sm text-muted-foreground">مكتسبة في: {badge.date}</p>
+                    {loading ? (
+                         Array.from({ length: 3 }).map((_, i) => (
+                            <div key={i} className="flex items-center gap-4 rounded-lg border p-4">
+                                <Loader2 className="h-16 w-16 animate-spin" />
+                                <div className='flex-grow space-y-2'>
+                                    <div className='h-4 w-3/4 bg-muted rounded animate-pulse'></div>
+                                    <div className='h-3 w-1/2 bg-muted rounded animate-pulse'></div>
+                                </div>
                             </div>
-                            <Button variant="ghost" size="icon">
-                                <Download className="h-5 w-5" />
-                                <span className="sr-only">Download Badge</span>
-                            </Button>
-                        </div>
-                    ))}
+                        ))
+                    ) : badges.length > 0 ? (
+                        badges.map(badge => (
+                            <div key={badge.id} className="flex items-center gap-4 rounded-lg border p-4">
+                                <Image src={badge.imageUrl} alt={badge.name} width={64} height={64} className="rounded-full" data-ai-hint="medal" />
+                                <div className="flex-grow">
+                                    <h3 className="font-semibold">{badge.name}</h3>
+                                    <p className="text-sm text-muted-foreground">مكتسبة في: {format(badge.earnedAt.toDate(), 'PPP')}</p>
+                                </div>
+                                <Button variant="ghost" size="icon" onClick={() => handleDownloadBadge(badge)}>
+                                    <Download className="h-5 w-5" />
+                                    <span className="sr-only">Download Badge</span>
+                                </Button>
+                            </div>
+                        ))
+                    ) : (
+                        <p className='text-center text-muted-foreground col-span-full py-8'>لم تكتسب أي شارات بعد. أكمل الاختبارات لتحصل عليها!</p>
+                    )}
                 </CardContent>
             </Card>
         </div>
