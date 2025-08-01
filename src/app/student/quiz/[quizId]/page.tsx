@@ -34,8 +34,35 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const [answers, setAnswers] = useState<Record<string, string>>({});
     const [selectedChoice, setSelectedChoice] = useState<string | undefined>(undefined);
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
 
+    const handleNextQuestion = useCallback(() => {
+        if (isSubmitting) return;
+
+        if (timerRef.current) clearInterval(timerRef.current);
+
+        const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
+        setAnswers(prev => ({...prev, [currentQuestionId]: selectedChoice || '' }));
+        
+        const isLastQuestion = currentQuestionIndex === quizData!.questions.length - 1;
+
+        if (isLastQuestion) {
+            setIsSubmitting(true);
+            console.log("Quiz finished, answers:", { ...answers, [currentQuestionId]: selectedChoice || '' });
+            toast({title: "اكتمل الاختبار!", description: "لقد أتممت الاختبار بنجاح. سيتم توجيهك الآن."});
+            setTimeout(() => {
+                router.push(`/student/dashboard`); 
+            }, 2000);
+        } else {
+            setCurrentQuestionIndex(prev => prev + 1);
+            setSelectedChoice(undefined); // Reset choice for next question
+            if (quizData?.timing?.type === 'perQuestion' && quizData.timing.timePerQuestion) {
+                setTimeLeft(quizData.timing.timePerQuestion);
+            }
+        }
+    }, [currentQuestionIndex, quizData, selectedChoice, answers, router, toast, isSubmitting]);
+    
     const fetchQuizData = useCallback(async () => {
         setLoading(true);
         try {
@@ -88,69 +115,22 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         fetchQuizData();
     }, [fetchQuizData]);
 
-     // Timer logic
     useEffect(() => {
-        if (loading || timeLeft === null || timeLeft === 0) {
-            if (timerRef.current) clearInterval(timerRef.current);
+        if (loading || timeLeft === null) return;
+
+        if (timeLeft === 0) {
+            handleNextQuestion();
             return;
         }
 
         timerRef.current = setInterval(() => {
-            setTimeLeft(prevTime => {
-                if (prevTime !== null && prevTime <= 1) {
-                    if (timerRef.current) clearInterval(timerRef.current);
-                    // Optionally handle time-up for the question/quiz here
-                    // For now, it just stops at 0
-                    return 0;
-                }
-                return prevTime! - 1;
-            });
+            setTimeLeft(prevTime => (prevTime ? prevTime - 1 : 0));
         }, 1000);
 
         return () => {
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, [loading, timeLeft]);
-
-    const handleNextQuestion = () => {
-        if (timerRef.current) clearInterval(timerRef.current);
-
-        if (selectedChoice) {
-            const currentQuestionId = quizData!.questions[currentQuestionIndex].id;
-            setAnswers(prev => ({...prev, [currentQuestionId]: selectedChoice }));
-        }
-        
-        const isLastQuestion = currentQuestionIndex === quizData!.questions.length - 1;
-
-        if (isLastQuestion) {
-            console.log("Quiz finished, answers:", { ...answers, [quizData!.questions[currentQuestionIndex].id]: selectedChoice });
-            toast({title: "اكتمل الاختبار!", description: "لقد أتممت الاختبار بنجاح. سيتم توجيهك الآن."});
-            setTimeout(() => {
-                router.push(`/student/dashboard`); 
-            }, 2000);
-        } else {
-            setCurrentQuestionIndex(prev => prev + 1);
-            if (quizData?.timing?.type === 'perQuestion' && quizData.timing.timePerQuestion) {
-                setTimeLeft(quizData.timing.timePerQuestion);
-            }
-        }
-    };
-
-    const handlePrevQuestion = () => {
-        if (currentQuestionIndex > 0) {
-            // When going back, we don't restart the timer.
-            // For 'per-question' timing, this means the timer for the previous question isn't shown, which is intended.
-            if (timerRef.current) clearInterval(timerRef.current);
-            setTimeLeft(null); // Set to null to show '--:--'
-            setCurrentQuestionIndex(prev => prev - 1);
-        }
-    };
-    
-    useEffect(() => {
-        // Set the selected choice for the current question if it was answered before
-        setSelectedChoice(answers[quizData?.questions[currentQuestionIndex]?.id ?? ''] || undefined);
-    }, [currentQuestionIndex, quizData, answers]);
-
+    }, [loading, timeLeft, handleNextQuestion]);
 
     if (loading) {
         return (
@@ -216,6 +196,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                             value={selectedChoice}
                             onValueChange={setSelectedChoice}
                             className="space-y-3"
+                            disabled={isSubmitting}
                          >
                              {currentQuestion.choices.map((choice, index) => (
                                 <div key={index} className="flex items-center space-x-3 space-x-reverse rounded-lg border p-4 has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
@@ -233,11 +214,12 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
                     </div>
                 </CardContent>
                 <CardFooter className="flex justify-between">
-                    <Button variant="outline" onClick={handlePrevQuestion} disabled={currentQuestionIndex === 0}>
+                    <Button variant="outline" disabled>
                         <ArrowRight className="mr-2 h-4 w-4" />
                         السابق
                     </Button>
-                    <Button onClick={handleNextQuestion} disabled={!selectedChoice}>
+                    <Button onClick={handleNextQuestion} disabled={!selectedChoice || isSubmitting}>
+                         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {currentQuestionIndex === quizData.questions.length - 1 ? 'إنهاء الاختبار' : 'التالي'}
                         <ArrowLeft className="ml-2 h-4 w-4" />
                     </Button>
