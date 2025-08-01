@@ -1,8 +1,12 @@
+
+'use client';
+
+import { useState, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Award, Download, TrendingUp, User } from "lucide-react";
+import { Award, Download, TrendingUp, User, Camera } from "lucide-react";
 import Image from "next/image";
 
 const badges = [
@@ -34,13 +38,47 @@ const badges = [
 
 
 export default function StudentProfilePage() {
+    const [avatarUrl, setAvatarUrl] = useState('https://placehold.co/100x100.png?text=AF');
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files && event.target.files[0]) {
+            const file = event.target.files[0];
+            setAvatarUrl(URL.createObjectURL(file));
+            // Here you would typically call a service to upload the file
+            // e.g., uploadProfilePicture(file).then(newUrl => setAvatarUrl(newUrl));
+        }
+    };
+
+    const handleAvatarClick = () => {
+        fileInputRef.current?.click();
+    };
+
     return (
         <div className="space-y-8">
             <div className="flex flex-col md:flex-row items-center gap-6">
-                 <Avatar className="w-24 h-24 border-4 border-primary">
-                    <AvatarImage src="https://placehold.co/100x100.png?text=AF" alt="Student" data-ai-hint="female student" />
-                    <AvatarFallback>AF</AvatarFallback>
-                </Avatar>
+                <div className="relative">
+                    <Avatar className="w-24 h-24 border-4 border-primary">
+                        <AvatarImage src={avatarUrl} alt="Student" data-ai-hint="female student" />
+                        <AvatarFallback>AF</AvatarFallback>
+                    </Avatar>
+                    <Button 
+                        variant="outline" 
+                        size="icon" 
+                        className="absolute bottom-0 right-0 rounded-full w-8 h-8 bg-background/80"
+                        onClick={handleAvatarClick}
+                    >
+                        <Camera className="w-4 h-4"/>
+                        <span className="sr-only">تغيير الصورة</span>
+                    </Button>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        accept="image/*"
+                        onChange={handleImageChange}
+                    />
+                </div>
                 <div>
                     <h1 className="text-3xl font-bold font-headline">عائشة الفارسي</h1>
                     <p className="text-muted-foreground">طالبة في منصة BioExam</p>
