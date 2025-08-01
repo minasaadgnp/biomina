@@ -58,7 +58,7 @@ export default function QuestionsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchPageData();
