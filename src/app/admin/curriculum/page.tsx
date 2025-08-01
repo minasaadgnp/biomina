@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2 } from 'lucide-react';
-import { Chapter, Lesson, getCurriculum, addChapter, deleteChapter, addLesson, deleteLesson } from '@/services/curriculum';
+import { Chapter, Lesson, Quiz, getCurriculum, addChapter, deleteChapter, addLesson, deleteLesson, addQuiz, deleteQuiz } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,11 @@ export default function CurriculumPage() {
     const [newLessonTitle, setNewLessonTitle] = useState('');
     const [currentChapterId, setCurrentChapterId] = useState<string | null>(null);
 
+    // State for Add Quiz Dialog
+    const [isQuizDialogOpen, setQuizDialogOpen] = useState(false);
+    const [newQuizTitle, setNewQuizTitle] = useState('');
+    const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
+
 
     const fetchCurriculum = useCallback(async () => {
         setLoading(true);
@@ -46,7 +51,7 @@ export default function CurriculumPage() {
         } finally {
             setLoading(false);
         }
-    }, [toast]);
+    }, []);
 
     useEffect(() => {
         fetchCurriculum();
@@ -104,6 +109,35 @@ export default function CurriculumPage() {
         } catch(error) {
              console.error(error);
              toast({ title: "خطأ", description: "فشل في حذف الدرس.", variant: "destructive" });
+        }
+    }
+
+    const handleAddQuiz = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newQuizTitle || !currentChapterId || !currentLessonId) return;
+        try {
+            await addQuiz(currentChapterId, currentLessonId, newQuizTitle);
+            toast({ title: "نجاح", description: "تمت إضافة الاختبار بنجاح." });
+            setNewQuizTitle('');
+            setQuizDialogOpen(false);
+            setCurrentChapterId(null);
+            setCurrentLessonId(null);
+            fetchCurriculum();
+        } catch (error) {
+            console.error(error);
+            toast({ title: "خطأ", description: "فشل في إضافة الاختبار.", variant: "destructive" });
+        }
+    }
+
+    const handleDeleteQuiz = async (chapterId: string, lessonId: string, quizId: string) => {
+        if (!window.confirm("هل أنت متأكد من أنك تريد حذف هذا الاختبار؟")) return;
+        try {
+            await deleteQuiz(chapterId, lessonId, quizId);
+            toast({ title: "نجاح", description: "تم حذف الاختبار."});
+            fetchCurriculum();
+        } catch(error) {
+             console.error(error);
+             toast({ title: "خطأ", description: "فشل في حذف الاختبار.", variant: "destructive" });
         }
     }
 
@@ -166,13 +200,17 @@ export default function CurriculumPage() {
                                 <CardTitle className='text-base font-medium'>{lesson.title}</CardTitle>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" disabled><PlusCircle className="mr-2 h-3 w-3" /> أضف اختبارًا</Button>
+                                <Button variant="outline" size="sm" onClick={() => {
+                                    setCurrentChapterId(chapter.id);
+                                    setCurrentLessonId(lesson.id!);
+                                    setQuizDialogOpen(true);
+                                }}><PlusCircle className="mr-2 h-3 w-3" /> أضف اختبارًا</Button>
                                 <Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button>
                                 <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => chapter.id && lesson.id && handleDeleteLesson(chapter.id, lesson.id)}><Trash2 className="h-4 w-4" /></Button>
                             </div>
                             </CardHeader>
                             <CardContent className='pl-12'>
-                                {lesson.quizzes?.length > 0 ? (
+                                {lesson.quizzes && lesson.quizzes.length > 0 ? (
                                     <ul className="space-y-2">
                                         {lesson.quizzes.map(quiz => (
                                             <li key={quiz.id} className="flex items-center justify-between rounded-md border p-3">
@@ -183,7 +221,7 @@ export default function CurriculumPage() {
                                                 <div className="flex items-center gap-2">
                                                     <Button variant="ghost" size="sm" disabled>عرض النتائج</Button>
                                                     <Button variant="ghost" size="icon" disabled><Edit className="h-4 w-4" /></Button>
-                                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled><Trash2 className="h-4 w-4" /></Button>
+                                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => chapter.id && lesson.id && quiz.id && handleDeleteQuiz(chapter.id, lesson.id, quiz.id)}><Trash2 className="h-4 w-4" /></Button>
                                                 </div>
                                             </li>
                                         ))}
@@ -228,6 +266,24 @@ export default function CurriculumPage() {
                     </div>
                     <DialogFooter>
                         <Button type="submit">حفظ الدرس</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <Dialog open={isQuizDialogOpen} onOpenChange={setQuizDialogOpen}>
+            <DialogContent>
+                <form onSubmit={handleAddQuiz}>
+                    <DialogHeader>
+                        <DialogTitle>إضافة اختبار جديد</DialogTitle>
+                        <DialogDescription>سيتم ربط هذا الاختبار بالدرس المحدد.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Label htmlFor="quiz-title">عنوان الاختبار</Label>
+                        <Input id="quiz-title" value={newQuizTitle} onChange={(e) => setNewQuizTitle(e.target.value)} placeholder="مثال: اختبار قصير عن تركيب الخلية" />
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit">حفظ الاختبار</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>

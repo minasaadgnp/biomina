@@ -17,8 +17,9 @@ import {
 
 // Data Structures
 export interface Quiz {
-  id: string;
+  id?: string;
   title: string;
+  createdAt?: Timestamp;
 }
 
 export interface Lesson {
@@ -69,13 +70,35 @@ export const addLesson = async (chapterId: string, title: string): Promise<void>
     await addDoc(lessonsRef, {
         title,
         createdAt: serverTimestamp(),
-        quizzes: [],
     });
 };
 
 export const deleteLesson = async (chapterId: string, lessonId: string): Promise<void> => {
     const lessonRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId);
-    await deleteDoc(lessonRef);
+    // Also delete the quizzes subcollection within the lesson
+    const quizzesRef = collection(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes');
+    const quizzesSnapshot = await getDocs(quizzesRef);
+    const batch = writeBatch(db);
+    quizzesSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+    });
+    batch.delete(lessonRef);
+    await batch.commit();
+};
+
+// --- Quiz Operations ---
+
+export const addQuiz = async (chapterId: string, lessonId: string, title: string): Promise<void> => {
+    const quizzesRef = collection(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes');
+    await addDoc(quizzesRef, {
+        title,
+        createdAt: serverTimestamp(),
+    });
+};
+
+export const deleteQuiz = async (chapterId: string, lessonId: string, quizId: string): Promise<void> => {
+    const quizRef = doc(db, 'curriculum', chapterId, 'lessons', lessonId, 'quizzes', quizId);
+    await deleteDoc(quizRef);
 };
 
 
@@ -97,10 +120,23 @@ export const getCurriculum = async (): Promise<Chapter[]> => {
       const lessons: Lesson[] = [];
       for (const lessonDoc of lessonSnapshot.docs) {
           const lessonData = lessonDoc.data();
+
+          const quizzesRef = collection(db, 'curriculum', chapterDoc.id, 'lessons', lessonDoc.id, 'quizzes');
+          const quizzesQuery = query(quizzesRef, orderBy('createdAt', 'asc'));
+          const quizSnapshot = await getDocs(quizzesQuery);
+
+          const quizzes: Quiz[] = [];
+          quizSnapshot.forEach(quizDoc => {
+            quizzes.push({
+                id: quizDoc.id,
+                ...quizDoc.data()
+            } as Quiz);
+          });
+
           lessons.push({
               id: lessonDoc.id,
               title: lessonData.title,
-              quizzes: lessonData.quizzes || [],
+              quizzes: quizzes,
               createdAt: lessonData.createdAt
           });
       }
