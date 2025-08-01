@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock, FileText, CheckCircle, Calendar, Loader2 } from 'lucide-react';
+import { Clock, FileText, CheckCircle, Calendar, Loader2, Lock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
 import { getQuizQuestions } from '@/services/quiz-questions';
@@ -157,9 +157,16 @@ export default function StudentQuizzesPage() {
                   <p className="text-2xl font-bold text-primary">{quiz.attempt.score}%</p>
                   <p className="text-xs text-muted-foreground">الدرجة</p>
                 </div>
-                 <Button variant="outline" disabled={!quiz.allowReview} asChild>
-                    <Link href={`/student/review/${quiz.id}`}>مراجعة الإجابات</Link>
-                 </Button>
+                 {quiz.allowReview ? (
+                    <Button variant="outline" asChild>
+                        <Link href={`/student/review/${quiz.id}`}>مراجعة الإجابات</Link>
+                    </Button>
+                 ) : (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground p-2 rounded-md bg-muted">
+                        <Lock className="w-4 h-4" />
+                        <span>المراجعة غير متاحة</span>
+                    </div>
+                 )}
               </div>
             </Card>
           ))}
