@@ -27,9 +27,19 @@ export interface Appointment {
 
 export const getAppointments = async (): Promise<Appointment[]> => {
     const appointmentsRef = collection(db, 'appointments');
-    const q = query(appointmentsRef, orderBy('date', 'asc'), orderBy('startTime', 'asc'));
+    const q = query(appointmentsRef, orderBy('date', 'asc'));
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Appointment));
+    
+    let appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Appointment));
+
+    // Sort by start time client-side
+    appointments.sort((a, b) => {
+        if (a.startTime < b.startTime) return -1;
+        if (a.startTime > b.startTime) return 1;
+        return 0;
+    });
+
+    return appointments;
 };
 
 export const addAppointment = async (data: Omit<Appointment, 'id' | 'createdAt'>): Promise<void> => {
