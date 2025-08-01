@@ -13,6 +13,7 @@ import {
   orderBy,
   serverTimestamp,
   Timestamp,
+  where,
 } from 'firebase/firestore';
 
 export interface Appointment {
@@ -27,13 +28,25 @@ export interface Appointment {
 
 export const getAppointments = async (): Promise<Appointment[]> => {
     const appointmentsRef = collection(db, 'appointments');
-    const q = query(appointmentsRef, orderBy('date', 'asc'));
+    // Query for appointments that are today or in the future
+    const q = query(
+        appointmentsRef, 
+        where('date', '>=', new Date()),
+        orderBy('date', 'asc')
+    );
     const snapshot = await getDocs(q);
     
     let appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Appointment));
 
-    // Sort by start time client-side
+    // Secondary sort by start time client-side
     appointments.sort((a, b) => {
+        const dateA = a.date instanceof Date ? a.date : (a.date as any).toDate();
+        const dateB = b.date instanceof Date ? b.date : (b.date as any).toDate();
+        
+        if (dateA.getTime() !== dateB.getTime()) {
+            return dateA.getTime() - dateB.getTime();
+        }
+        
         if (a.startTime < b.startTime) return -1;
         if (a.startTime > b.startTime) return 1;
         return 0;

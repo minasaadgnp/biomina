@@ -3,14 +3,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarComponent } from '@/components/ui/calendar';
-import { Clock, Calendar as CalendarIcon, Loader2 } from 'lucide-react';
+import { Clock, Calendar as CalendarIcon, Loader2, Info } from 'lucide-react';
 import { format } from 'date-fns';
 import { getAppointments, Appointment } from '@/services/schedule';
 import { useToast } from '@/hooks/use-toast';
 
 export default function StudentSchedulePage() {
-    const [date, setDate] = useState<Date | undefined>(new Date());
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [loading, setLoading] = useState(true);
     const { toast } = useToast();
@@ -32,88 +30,56 @@ export default function StudentSchedulePage() {
         fetchAppointments();
     }, [fetchAppointments]);
 
-    const appointmentsOnSelectedDate = appointments.filter(
-        (app) => date && format(app.date.toDate(), 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
-    );
-
     return (
         <div className="space-y-6">
             <div>
                 <h1 className="font-headline text-3xl font-bold">الجدول الزمني</h1>
-                <p className="text-muted-foreground">اطلع على جدول الحصص والمواعيد المهمة.</p>
+                <p className="text-muted-foreground">اطلع على جدول الحصص والمواعيد المهمة القادمة.</p>
             </div>
-            <div className="grid gap-6 md:grid-cols-3">
-                <div className="md:col-span-2">
-                    <Card>
-                        <CardContent className="p-2 md:p-4">
-                            {loading ? (
-                                <div className="flex justify-center items-center h-96">
-                                    <Loader2 className="h-8 w-8 animate-spin" />
-                                </div>
-                            ) : (
-                                <CalendarComponent
-                                    mode="single"
-                                    selected={date}
-                                    onSelect={setDate}
-                                    className="p-0"
-                                     classNames={{
-                                        month: "w-full space-y-4",
-                                        table: "w-full border-collapse",
-                                        head_row: "flex justify-between",
-                                        row: "flex w-full mt-2 justify-between"
-                                    }}
-                                    components={{
-                                        Day: ({ date: day }) => {
-                                            const dayAppointments = appointments.filter(
-                                                (app) => format(app.date.toDate(), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
-                                            );
-                                             const isSelected = date && format(day, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd');
-                                            return (
-                                                <div className="relative flex items-center justify-center h-full w-full">
-                                                    <span>{format(day, 'd')}</span>
-                                                    {dayAppointments.length > 0 && (
-                                                        <div className={`absolute bottom-1 h-1 w-4 rounded-full ${isSelected ? 'bg-primary-foreground' : 'bg-primary'}`}></div>
-                                                    )}
-                                                </div>
-                                            );
-                                        },
-                                    }}
-                                />
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-                <div>
-                     <Card>
-                        <CardHeader>
-                            <CardTitle className="font-headline flex items-center gap-2">
-                                <CalendarIcon className="h-5 w-5" />
-                                مواعيد اليوم
-                            </CardTitle>
-                            <CardDescription>
-                                {date ? format(date, 'PPP') : 'الرجاء اختيار يوم'}
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {loading ? (
-                                <div className="text-center text-sm text-muted-foreground">جار التحميل...</div>
-                            ) : appointmentsOnSelectedDate.length > 0 ? (
-                                appointmentsOnSelectedDate.map(app => (
-                                    <div key={app.id} className="rounded-lg border bg-card-foreground/5 p-3">
-                                        <p className="font-semibold">{app.title}</p>
-                                        <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                                            <Clock className="h-4 w-4" /> {app.startTime} - {app.endTime}
-                                        </p>
-                                        {app.notes && <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">{app.notes}</p>}
+             <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline flex items-center gap-2">
+                        <CalendarIcon className="h-5 w-5" />
+                        المواعيد القادمة
+                    </CardTitle>
+                    <CardDescription>
+                        قائمة بجميع الحصص والمواعيد القادمة.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {loading ? (
+                        <div className="flex justify-center items-center h-48">
+                            <Loader2 className="h-8 w-8 animate-spin" />
+                            <p className="ml-2">جارٍ تحميل المواعيد...</p>
+                        </div>
+                    ) : appointments.length > 0 ? (
+                        appointments.map(app => (
+                            <div key={app.id} className="rounded-lg border bg-card-foreground/5 p-4">
+                                <p className="font-semibold text-lg">{app.title}</p>
+                                <div className="flex items-center gap-6 text-sm text-muted-foreground mt-2">
+                                    <div className="flex items-center gap-2">
+                                        <CalendarIcon className="h-4 w-4" /> 
+                                        <span>{format(app.date instanceof Date ? app.date : (app.date as any).toDate(), 'PPP')}</span>
                                     </div>
-                                ))
-                            ) : (
-                                <p className="text-center text-sm text-muted-foreground py-8">لا توجد مواعيد في هذا اليوم.</p>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+                                    <div className="flex items-center gap-2">
+                                        <Clock className="h-4 w-4" /> 
+                                        <span>{app.startTime} - {app.endTime}</span>
+                                    </div>
+                                </div>
+                                {app.notes && <p className="text-sm text-muted-foreground mt-3 pt-3 border-t">{app.notes}</p>}
+                            </div>
+                        ))
+                    ) : (
+                         <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-12 text-center">
+                            <Info className="h-12 w-12 text-muted-foreground" />
+                            <h3 className="mt-4 text-lg font-semibold">لا توجد مواعيد قادمة</h3>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                لم يقم المعلم بإضافة أي مواعيد في الوقت الحالي.
+                            </p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </div>
     );
 }
