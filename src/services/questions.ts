@@ -1,3 +1,4 @@
+
 'use client';
 
 import { db, storage } from '@/lib/firebase';
@@ -31,6 +32,9 @@ export interface Question {
   answer: string;
   explanation?: string;
   createdAt?: Timestamp;
+  // These are added dynamically in getQuestions
+  chapterTitle?: string;
+  lessonTitle?: string;
 }
 
 export interface LessonWithQuestions {
@@ -90,7 +94,7 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
 
     for (const chapterDoc of chaptersSnapshot.docs) {
         const lessonsMap = new Map<string, { title: string }>();
-        const lessonsSnapshot = await getDocs(query(collection(chapterDoc.ref, 'lessons'), orderBy('createdAt', 'asc')));
+        const lessonsSnapshot = await getDocs(query(collection(db, 'curriculum', chapterDoc.id, 'lessons'), orderBy('createdAt', 'asc')));
         lessonsSnapshot.forEach(lessonDoc => {
             lessonsMap.set(lessonDoc.id, { title: lessonDoc.data().title });
         });
