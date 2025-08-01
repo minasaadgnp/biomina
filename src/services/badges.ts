@@ -50,15 +50,15 @@ const uploadBadgeImage = async (file: File): Promise<string> => {
 export const addBadge = async (data: NewBadgeData): Promise<void> => {
   const imageUrl = await uploadBadgeImage(data.imageFile);
 
-  const badgeData: any = {
+  const badgeData: Omit<Badge, 'id' | 'createdAt'> & { createdAt: any } = {
     name: data.name,
     description: data.description,
     imageUrl: imageUrl,
     createdAt: serverTimestamp(),
   };
 
-  // Only include linkedQuizId if it's a non-empty string
-  if (data.linkedQuizId) {
+  // Only include linkedQuizId if it's a non-empty string and not the placeholder
+  if (data.linkedQuizId && data.linkedQuizId !== 'no-quiz') {
     badgeData.linkedQuizId = data.linkedQuizId;
   }
 

@@ -11,7 +11,7 @@ import Image from "next/image";
 import { getCurrentStudent, StudentWithId } from '@/services/auth';
 import { useToast } from '@/hooks/use-toast';
 import { getStudentBadges, StudentBadge } from '@/services/student-badges';
-import { getStudentAttempts, QuizAttempt } from '@/services/quiz-attempts';
+import { getStudentAttempts } from '@/services/quiz-attempts';
 import { getAllQuizzes } from '@/services/curriculum';
 import { format } from 'date-fns';
 
