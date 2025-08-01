@@ -18,12 +18,11 @@ import type { Quiz } from '@/services/curriculum';
 import type { Question } from '@/services/questions';
 import Image from 'next/image';
 import { addQuizAttempt } from '@/services/quiz-attempts';
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
 
 interface FullQuizData extends Quiz {
     questions: Question[];
 }
-
-const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
 
 export default function StudentQuizPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
@@ -32,6 +31,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
     const [loading, setLoading] = useState(true);
+    const [student, setStudent] = useState<StudentWithId | null>(null);
     const [quizData, setQuizData] = useState<FullQuizData | null>(null);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -39,10 +39,19 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    useEffect(() => {
+        const currentStudent = getCurrentStudent();
+        if (!currentStudent) {
+            router.replace('/');
+        } else {
+            setStudent(currentStudent);
+        }
+    }, [router]);
+
 
     const handleSubmitQuiz = useCallback(async (finalAnswers: Record<string, string>) => {
         setIsSubmitting(true);
-        if (!quizData) return;
+        if (!quizData || !student) return;
 
         // Calculate score
         let correctAnswers = 0;
@@ -54,7 +63,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         const score = Math.round((correctAnswers / quizData.questions.length) * 100);
 
         try {
-            await addQuizAttempt(STUDENT_ID, quizId, score, finalAnswers);
+            await addQuizAttempt(student.id, quizId, score, finalAnswers);
              toast({
                 title: "اكتمل الاختبار!",
                 description: `لقد حصلت على درجة ${score}%. سيتم توجيهك الآن.`,
@@ -67,7 +76,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
             toast({ title: "خطأ", description: "فشل في تسجيل نتيجة الاختبار.", variant: "destructive" });
             setIsSubmitting(false);
         }
-    }, [quizData, quizId, router, toast]);
+    }, [quizData, quizId, router, toast, student]);
 
     const handleNextQuestion = useCallback(() => {
         if (isSubmitting) return;
@@ -143,8 +152,10 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
     }, [quizId, router, toast]);
 
     useEffect(() => {
-        fetchQuizData();
-    }, [fetchQuizData]);
+        if(student) {
+            fetchQuizData();
+        }
+    }, [student, fetchQuizData]);
 
     // Timer useEffect
     useEffect(() => {
@@ -167,7 +178,7 @@ export default function StudentQuizPage({ params }: { params: { quizId: string }
         };
     }, [loading, isSubmitting, timeLeft, handleNextQuestion]);
 
-    if (loading) {
+    if (loading || !student) {
         return (
             <div className="flex h-screen items-center justify-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />

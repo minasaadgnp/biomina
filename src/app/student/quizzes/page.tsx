@@ -12,25 +12,36 @@ import { getQuizQuestions } from '@/services/quiz-questions';
 import { isPast, format } from 'date-fns';
 import Link from 'next/link';
 import { getStudentAttempts, QuizAttempt } from '@/services/quiz-attempts';
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
+import { useRouter } from 'next/navigation';
 
 interface QuizWithQuestionCount extends QuizWithContext {
     questionCount: number;
 }
 
-const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
-
 export default function StudentQuizzesPage() {
     const [loading, setLoading] = useState(true);
+    const [student, setStudent] = useState<StudentWithId | null>(null);
     const [availableQuizzes, setAvailableQuizzes] = useState<QuizWithQuestionCount[]>([]);
     const [completedQuizzes, setCompletedQuizzes] = useState<(QuizWithQuestionCount & { attempt: QuizAttempt })[]>([]);
     const { toast } = useToast();
+    const router = useRouter();
 
-    const fetchQuizzesData = useCallback(async () => {
+    useEffect(() => {
+        const currentStudent = getCurrentStudent();
+        if (!currentStudent) {
+            router.push('/');
+        } else {
+            setStudent(currentStudent);
+        }
+    }, [router]);
+
+    const fetchQuizzesData = useCallback(async (studentId: string) => {
         setLoading(true);
         try {
             const [allQuizzes, studentAttempts] = await Promise.all([
                 getAllQuizzes(),
-                getStudentAttempts(STUDENT_ID)
+                getStudentAttempts(studentId)
             ]);
 
             const attemptsMap = new Map<string, QuizAttempt>();
@@ -72,8 +83,10 @@ export default function StudentQuizzesPage() {
     }, [toast]);
     
     useEffect(() => {
-        fetchQuizzesData();
-    }, [fetchQuizzesData]);
+        if (student) {
+            fetchQuizzesData(student.id);
+        }
+    }, [student, fetchQuizzesData]);
 
 
     const calculateTotalTime = (quiz: QuizWithQuestionCount) => {
@@ -89,7 +102,7 @@ export default function StudentQuizzesPage() {
         return 'غير محدد';
     };
 
-  if (loading) {
+  if (loading || !student) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-10 w-10 animate-spin" />

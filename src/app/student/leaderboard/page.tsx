@@ -8,11 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trophy, Loader2 } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
-import { getStudents, Student } from '@/services/students';
+import { getStudents } from '@/services/students';
+import type { Student } from '@/services/students';
 import { getAllAttempts, QuizAttempt } from '@/services/quiz-attempts';
 import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
-
-const CURRENT_STUDENT_ID = "student_test_id"; // Assume this is the logged-in student's ID
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
 
 interface OverallLeaderboardEntry {
     rank: number;
@@ -39,8 +39,13 @@ export default function StudentLeaderboardPage() {
     const [selectedQuizId, setSelectedQuizId] = useState<string>('');
     const [studentsMap, setStudentsMap] = useState<Map<string, Student>>(new Map());
     const [allAttempts, setAllAttempts] = useState<QuizAttempt[]>([]);
+    const [currentStudent, setCurrentStudent] = useState<StudentWithId | null>(null);
 
     const { toast } = useToast();
+
+    useEffect(() => {
+        setCurrentStudent(getCurrentStudent());
+    }, []);
 
     // Fetch all data on component mount
     useEffect(() => {
@@ -57,7 +62,7 @@ export default function StudentLeaderboardPage() {
                 setAllAttempts(attemptsData);
                 setAllQuizzes(quizzesData);
 
-                 const studentCompletedQuizzes = attemptsData.filter(a => a.studentId === CURRENT_STUDENT_ID);
+                 const studentCompletedQuizzes = attemptsData.filter(a => a.studentId === currentStudent?.id);
                  if (studentCompletedQuizzes.length > 0) {
                     setSelectedQuizId(studentCompletedQuizzes[0].quizId);
                  } else if (quizzesData.length > 0) {
@@ -71,8 +76,10 @@ export default function StudentLeaderboardPage() {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, [toast]);
+        if (currentStudent) {
+            fetchData();
+        }
+    }, [toast, currentStudent]);
     
     // Calculate overall leaderboard
     useEffect(() => {
@@ -173,7 +180,7 @@ export default function StudentLeaderboardPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {overallLeaderboard.map(student => (
-                                        <TableRow key={student.studentId} className={student.studentId === CURRENT_STUDENT_ID ? 'bg-primary/10' : ''}>
+                                        <TableRow key={student.studentId} className={student.studentId === currentStudent?.id ? 'bg-primary/10' : ''}>
                                             <TableCell>
                                                 <div className="flex items-center justify-end gap-2 font-bold text-lg">
                                                     <span>{student.rank}</span>
@@ -229,7 +236,7 @@ export default function StudentLeaderboardPage() {
                                 </TableHeader>
                                 <TableBody>
                                     {quizLeaderboard.map(student => (
-                                         <TableRow key={student.studentId} className={student.studentId === CURRENT_STUDENT_ID ? 'bg-primary/10' : ''}>
+                                         <TableRow key={student.studentId} className={student.studentId === currentStudent?.id ? 'bg-primary/10' : ''}>
                                              <TableCell>
                                                 <div className="flex items-center justify-end gap-2 font-bold text-lg">
                                                     <span>{student.rank}</span>
@@ -259,5 +266,3 @@ export default function StudentLeaderboardPage() {
         </div>
     );
 }
-
-    

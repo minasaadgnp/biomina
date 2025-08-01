@@ -1,3 +1,4 @@
+
 import { initializeApp, getApp, getApps } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
@@ -22,4 +23,7 @@ const auth = getAuth(app);
 const storage = getStorage(app);
 // const analytics = getAnalytics(app);
 
+// NOTE: We are not using Firebase Auth, but we are keeping the import and export
+// to avoid breaking changes in the layout files that currently import `auth`.
+// The actual login is handled via access codes and localStorage.
 export { app, db, auth, storage };

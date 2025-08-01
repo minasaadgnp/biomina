@@ -1,7 +1,8 @@
+
 'use client';
 
 import { db } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp, Timestamp, query, orderBy } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, deleteDoc, serverTimestamp, Timestamp, query, orderBy, where, limit } from 'firebase/firestore';
 
 export interface Student {
     id?: string;
@@ -53,3 +54,17 @@ export const deleteStudent = async (studentId: string): Promise<void> => {
     const studentDoc = doc(db, 'students', studentId);
     await deleteDoc(studentDoc);
 };
+
+// Get a single student by their access code
+export const getStudentByAccessCode = async (accessCode: string): Promise<(Student & { id: string }) | null> => {
+    const studentsRef = collection(db, 'students');
+    const q = query(studentsRef, where('accessCode', '==', accessCode), limit(1));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+        return null;
+    }
+
+    const studentDoc = querySnapshot.docs[0];
+    return { id: studentDoc.id, ...studentDoc.data() } as (Student & { id: string });
+}

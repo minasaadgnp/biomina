@@ -14,28 +14,38 @@ import type { Question } from '@/services/questions';
 import { getStudentAttempt, QuizAttempt } from '@/services/quiz-attempts';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
 
 interface ReviewData {
     questions: Question[];
     attempt: QuizAttempt;
 }
 
-const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
 
 export default function StudentReviewPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
     const router = useRouter();
     const { toast } = useToast();
-
+    
+    const [student, setStudent] = useState<StudentWithId | null>(null);
     const [loading, setLoading] = useState(true);
     const [reviewData, setReviewData] = useState<ReviewData | null>(null);
 
-    const fetchReviewData = useCallback(async () => {
+     useEffect(() => {
+        const currentStudent = getCurrentStudent();
+        if (!currentStudent) {
+            router.replace('/');
+        } else {
+            setStudent(currentStudent);
+        }
+    }, [router]);
+
+    const fetchReviewData = useCallback(async (studentId: string) => {
         setLoading(true);
         try {
             const [questions, attempt] = await Promise.all([
                 getQuizQuestions(quizId),
-                getStudentAttempt(STUDENT_ID, quizId),
+                getStudentAttempt(studentId, quizId),
             ]);
 
             if (!attempt) {
@@ -62,10 +72,12 @@ export default function StudentReviewPage({ params }: { params: { quizId: string
     }, [quizId, router, toast]);
 
     useEffect(() => {
-        fetchReviewData();
-    }, [fetchReviewData]);
+        if (student) {
+            fetchReviewData(student.id);
+        }
+    }, [student, fetchReviewData]);
 
-     if (loading) {
+     if (loading || !student) {
         return (
             <div className="flex h-screen items-center justify-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -169,4 +181,3 @@ export default function StudentReviewPage({ params }: { params: { quizId: string
         </div>
     );
 }
-

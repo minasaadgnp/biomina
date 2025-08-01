@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -14,17 +15,47 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BioExamLogo } from '@/components/icons';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
+import { getStudentByAccessCode } from '@/services/students';
+import { setCurrentStudent } from '@/services/auth';
+import { Loader2 } from 'lucide-react';
 
 export default function StudentLoginPage() {
   const [accessCode, setAccessCode] = useState('');
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { toast } = useToast();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement student authentication with access code
-    console.log('Logging in with access code:', accessCode);
-    // On successful login, redirect to student dashboard
-    router.push('/student/dashboard');
+    if (!accessCode) return;
+    setLoading(true);
+    try {
+      const student = await getStudentByAccessCode(accessCode.trim().toUpperCase());
+      if (student) {
+        setCurrentStudent(student);
+        toast({
+            title: `أهلاً بك، ${student.name}`,
+            description: "تم تسجيل دخولك بنجاح. سيتم توجيهك الآن...",
+        });
+        router.push('/student/dashboard');
+      } else {
+        toast({
+            title: "رمز وصول غير صالح",
+            description: "الرجاء التأكد من الرمز والمحاولة مرة أخرى.",
+            variant: "destructive",
+        });
+        setLoading(false);
+      }
+    } catch (error) {
+        console.error("Login error:", error);
+        toast({
+            title: "حدث خطأ",
+            description: "فشل في تسجيل الدخول. الرجاء المحاولة مرة أخرى.",
+            variant: "destructive",
+        });
+        setLoading(false);
+    }
   };
 
   return (
@@ -54,12 +85,14 @@ export default function StudentLoginPage() {
                   required
                   value={accessCode}
                   onChange={(e) => setAccessCode(e.target.value)}
-                  className="font-mono"
+                  className="font-mono text-center"
+                  dir="ltr"
                 />
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="w-full" disabled={loading}>
+                 {loading && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
                 دخول
               </Button>
                <Button variant="link" size="sm" onClick={() => router.push('/admin/login')}>

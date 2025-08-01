@@ -1,14 +1,14 @@
+
 'use client';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BioExamLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { LogOut, Bell } from 'lucide-react';
 import { StudentNav } from '@/components/student-nav';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentStudent, clearCurrentStudent, StudentWithId } from '@/services/auth';
 
 export default function StudentLayout({
   children,
@@ -17,21 +17,33 @@ export default function StudentLayout({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const [student, setStudent] = React.useState<StudentWithId | null>(null);
+  const [isClient, setIsClient] = React.useState(false);
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      toast({ title: 'نجاح', description: 'تم تسجيل خروجك بنجاح.' });
-      router.push('/');
-    } catch (error) {
-      console.error('Error signing out: ', error);
-      toast({ title: 'خطأ', description: 'فشل في تسجيل الخروج.', variant: 'destructive' });
+  React.useEffect(() => {
+    setIsClient(true);
+    const currentStudent = getCurrentStudent();
+    if (!currentStudent) {
+      router.replace('/');
+    } else {
+      setStudent(currentStudent);
     }
+  }, [router]);
+
+  const handleLogout = () => {
+    clearCurrentStudent();
+    toast({ title: 'نجاح', description: 'تم تسجيل خروجك بنجاح.' });
+    router.push('/');
   };
+
+  if (!isClient || !student) {
+    // You can return a loader here
+    return null;
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
-      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
+      <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-20">
         <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
           <a
             href="/student/dashboard"
@@ -57,12 +69,12 @@ export default function StudentLayout({
           </Button>
           <div className="flex items-center gap-3">
             <div className='text-right'>
-                <p className="text-sm font-medium">عائشة الفارسي</p>
-                <p className="text-xs text-muted-foreground">الصف 12A</p>
+                <p className="text-sm font-medium">{student.name}</p>
+                <p className="text-xs text-muted-foreground">{student.group}</p>
             </div>
-            <Avatar className="size-9">
-                <AvatarImage src="https://placehold.co/100x100.png?text=AF" alt="Student" data-ai-hint="female student" />
-                <AvatarFallback>AF</AvatarFallback>
+             <Avatar className="size-9">
+                <AvatarImage src={`https://placehold.co/100x100.png?text=${student.name.substring(0,2)}`} alt={student.name} data-ai-hint="female student" />
+                <AvatarFallback>{student.name.substring(0,2)}</AvatarFallback>
             </Avatar>
             <Button variant="ghost" size="icon" onClick={handleLogout}>
                 <LogOut className="size-5" />

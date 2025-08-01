@@ -10,25 +10,36 @@ import { format, isPast } from 'date-fns';
 import { getQuizQuestions } from '@/services/quiz-questions';
 import Link from 'next/link';
 import { getCompletedQuizIds } from '@/services/quiz-attempts';
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
+import { useRouter } from 'next/navigation';
 
 
 interface QuizWithQuestionCount extends QuizWithContext {
     questionCount: number;
 }
 
-const STUDENT_ID = "student_test_id"; // Temporary hardcoded student ID
-
 export default function StudentDashboardPage() {
     const [activeQuizzes, setActiveQuizzes] = useState<QuizWithQuestionCount[]>([]);
     const [loading, setLoading] = useState(true);
+    const [student, setStudent] = useState<StudentWithId | null>(null);
     const { toast } = useToast();
+    const router = useRouter();
 
-    const fetchActiveQuizzes = useCallback(async () => {
+    useEffect(() => {
+        const currentStudent = getCurrentStudent();
+        if (!currentStudent) {
+            router.push('/');
+        } else {
+            setStudent(currentStudent);
+        }
+    }, [router]);
+
+    const fetchActiveQuizzes = useCallback(async (studentId: string) => {
         setLoading(true);
         try {
             const [allQuizzes, completedQuizIds] = await Promise.all([
                 getAllQuizzes(),
-                getCompletedQuizIds(STUDENT_ID)
+                getCompletedQuizIds(studentId)
             ]);
             
             const quizzesWithCounts = await Promise.all(allQuizzes.map(async (quiz) => {
@@ -53,8 +64,10 @@ export default function StudentDashboardPage() {
     }, [toast]);
     
     useEffect(() => {
-        fetchActiveQuizzes();
-    }, [fetchActiveQuizzes]);
+        if (student) {
+            fetchActiveQuizzes(student.id);
+        }
+    }, [student, fetchActiveQuizzes]);
 
     const calculateTotalTime = (quiz: QuizWithQuestionCount) => {
         if (!quiz.timing) return 'غير محدد';
@@ -75,7 +88,7 @@ export default function StudentDashboardPage() {
         <div>
             <h2 className="text-2xl font-headline font-semibold mb-4">الاختبارات النشطة</h2>
             <div className='space-y-4'>
-                {loading ? (
+                {loading || !student ? (
                     <Card className="flex justify-center items-center h-48 rounded-lg border border-dashed">
                         <Loader2 className="h-8 w-8 animate-spin" />
                         <p className="ml-2">جارٍ تحميل الاختبارات...</p>

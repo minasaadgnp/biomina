@@ -1,13 +1,14 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Award, Download, TrendingUp, User, Camera } from "lucide-react";
 import Image from "next/image";
+import { getCurrentStudent, StudentWithId } from '@/services/auth';
 
 const badges = [
   {
@@ -38,8 +39,17 @@ const badges = [
 
 
 export default function StudentProfilePage() {
-    const [avatarUrl, setAvatarUrl] = useState('https://placehold.co/100x100.png?text=AF');
+    const [student, setStudent] = useState<StudentWithId | null>(null);
+    const [avatarUrl, setAvatarUrl] = useState('https://placehold.co/100x100.png');
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const currentStudent = getCurrentStudent();
+        setStudent(currentStudent);
+        if (currentStudent) {
+            setAvatarUrl(`https://placehold.co/100x100.png?text=${currentStudent.name.substring(0,2)}`)
+        }
+    }, [])
 
     const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
@@ -54,13 +64,17 @@ export default function StudentProfilePage() {
         fileInputRef.current?.click();
     };
 
+    if (!student) {
+        return null; // or a loading spinner
+    }
+
     return (
         <div className="space-y-8">
             <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="relative">
                     <Avatar className="w-24 h-24 border-4 border-primary">
-                        <AvatarImage src={avatarUrl} alt="Student" data-ai-hint="female student" />
-                        <AvatarFallback>AF</AvatarFallback>
+                        <AvatarImage src={avatarUrl} alt={student.name} data-ai-hint="female student" />
+                        <AvatarFallback>{student.name.substring(0,2)}</AvatarFallback>
                     </Avatar>
                     <Button 
                         variant="outline" 
@@ -80,9 +94,9 @@ export default function StudentProfilePage() {
                     />
                 </div>
                 <div>
-                    <h1 className="text-3xl font-bold font-headline">عائشة الفارسي</h1>
-                    <p className="text-muted-foreground">طالبة في منصة BioExam</p>
-                    <Badge variant="secondary" className="mt-2">الصف 12A</Badge>
+                    <h1 className="text-3xl font-bold font-headline">{student.name}</h1>
+                    <p className="text-muted-foreground">طالب في منصة BioExam</p>
+                    <Badge variant="secondary" className="mt-2">{student.group}</Badge>
                 </div>
             </div>
 
