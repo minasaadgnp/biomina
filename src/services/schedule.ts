@@ -33,6 +33,8 @@ export interface Appointment {
 
 export const getAppointments = async (): Promise<Appointment[]> => {
     const appointmentsRef = collection(db, 'appointments');
+    // We can't order by multiple fields without a composite index.
+    // So we fetch and then sort client-side.
     const q = query(appointmentsRef, orderBy('createdAt', 'desc'));
     const snapshot = await getDocs(q);
     
@@ -48,7 +50,7 @@ export const getAppointments = async (): Promise<Appointment[]> => {
             upcomingAppointments.push(app);
         } else if (app.date) {
             // For single appointments, check if the date is today or in the future
-            const appDate = app.date instanceof Date ? app.date : (app.date as any).toDate();
+            const appDate = (app.date as any).toDate ? (app.date as any).toDate() : new Date(app.date as any);
             if (appDate >= today) {
                 upcomingAppointments.push(app);
             }
@@ -68,8 +70,8 @@ export const getAppointments = async (): Promise<Appointment[]> => {
             return 0;
         }
 
-        const dateA = a.date instanceof Date ? a.date : (a.date as any).toDate();
-        const dateB = b.date instanceof Date ? b.date : (b.date as any).toDate();
+        const dateA = (a.date as any).toDate ? (a.date as any).toDate() : new Date(a.date as any);
+        const dateB = (b.date as any).toDate ? (b.date as any).toDate() : new Date(b.date as any);
         
         if (dateA.getTime() !== dateB.getTime()) {
             return dateA.getTime() - dateB.getTime();
