@@ -7,50 +7,70 @@ import type { QuizWithContext } from './curriculum';
 import type { Question } from './questions';
 
 const addImageToPdf = (doc: jsPDF, imageUrl: string, x: number, y: number): Promise<number> => {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
         try {
-            const img = new Image();
-            img.crossOrigin = 'Anonymous';
-            img.src = imageUrl;
+            // Use fetch to get the image data as a blob, avoiding canvas taint issues.
+            const response = await fetch(imageUrl);
+            if (!response.ok) {
+                console.error(`Failed to fetch image: ${response.statusText}`);
+                resolve(0);
+                return;
+            }
+            const blob = await response.blob();
 
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                if (!ctx) {
-                    console.error('Canvas context not found');
-                    resolve(0); // Resolve with 0 height on error
-                    return;
-                }
+            // Convert blob to a base64 data URL
+            const reader = new FileReader();
+            reader.readAsDataURL(blob);
+            reader.onloadend = () => {
+                const base64data = reader.result as string;
+                
+                const img = new Image();
+                img.src = base64data;
 
-                const maxWidth = 80;
-                const maxHeight = 80;
-                let width = img.width;
-                let height = img.height;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                     if (!ctx) {
+                        console.error('Canvas context not found');
+                        resolve(0);
+                        return;
+                    }
 
-                if (width > maxWidth) {
-                    height *= maxWidth / width;
-                    width = maxWidth;
-                }
-                if (height > maxHeight) {
-                    width *= maxHeight / height;
-                    height = maxHeight;
-                }
+                    const maxWidth = 80;
+                    const maxHeight = 80;
+                    let width = img.width;
+                    let height = img.height;
 
-                canvas.width = width;
-                canvas.height = height;
-                ctx.drawImage(img, 0, 0, width, height);
-                const dataUrl = canvas.toDataURL('image/jpeg');
-                doc.addImage(dataUrl, 'JPEG', x, y, width, height);
-                resolve(height);
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const dataUrl = canvas.toDataURL('image/jpeg');
+                    doc.addImage(dataUrl, 'JPEG', x, y, width, height);
+                    resolve(height);
+                };
+
+                img.onerror = (err) => {
+                    console.error("Failed to load image into Image object, skipping:", imageUrl, err);
+                    resolve(0);
+                };
+            };
+            reader.onerror = (err) => {
+                console.error("FileReader error:", err);
+                resolve(0);
             };
 
-            img.onerror = (err) => {
-                console.error("Failed to load image for PDF, skipping:", imageUrl, err);
-                resolve(0); // Resolve with 0 height on error
-            };
         } catch (error) {
             console.error("Exception in addImageToPdf:", error);
-            resolve(0); // Resolve with 0 height on any exception
+            resolve(0);
         }
     });
 };
@@ -110,7 +130,7 @@ export const exportQuizToPdf = async (quiz: QuizWithContext, questions: Question
         const questionLines = splitText(questionText, pageWidth - margin * 2);
         const questionHeight = questionLines.length * 8;
         
-        checkPageBreak(questionHeight + (question.imageUrl ? 60 : 0) + 40); // Estimate space needed
+        checkPageBreak(questionHeight + (question.imageUrl ? 90 : 0) + 40); // Estimate space needed
 
         // Question Text
         for (const line of questionLines) {
