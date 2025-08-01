@@ -404,7 +404,7 @@ export default function CurriculumPage() {
                                 </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
-                                <Calendar mode="single" selected={quizForm.dueDate} onSelect={date => setQuizForm({...quizForm, dueDate: date})} initialFocus />
+                                <Calendar mode="single" selected={quizForm.dueDate} onSelect={(date) => setQuizForm((prev) => ({...prev, dueDate: date}))} initialFocus />
                                 </PopoverContent>
                             </Popover>
                         </div>
