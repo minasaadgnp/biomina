@@ -19,11 +19,12 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'next/navigation';
-import { Question } from '@/services/questions';
+import { Question, addQuestion } from '@/services/questions';
 import { addQuestionToQuiz, getAvailableQuestions, getQuizQuestions, removeQuestionFromQuiz } from '@/services/quiz-questions';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import Image from 'next/image';
+import { QuestionFormDialog } from '@/components/question-form-dialog';
 
 export default function ManageQuizPage({ params }: { params: { quizId: string } }) {
     const { quizId } = params;
@@ -36,7 +37,8 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
     const [selectedQuestions, setSelectedQuestions] = useState<string[]>([]);
     
     const [loading, setLoading] = useState(true);
-    const [isDialogOpen, setDialogOpen] = useState(false);
+    const [isAddFromBankDialogOpen, setAddFromBankDialogOpen] = useState(false);
+    const [isCreateAndAddDialogOpen, setCreateAndAddDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
     const chapterId = searchParams.get('chapterId');
@@ -82,7 +84,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
         fetchPageData();
     }, [fetchPageData]);
     
-    const handleAddQuestions = async () => {
+    const handleAddQuestionsFromBank = async () => {
         if (selectedQuestions.length === 0) {
             toast({ title: "لم يتم تحديد أسئلة", description: "الرجاء تحديد سؤال واحد على الأقل لإضافته.", variant: "destructive"});
             return;
@@ -91,7 +93,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
         try {
             await Promise.all(selectedQuestions.map(questionId => addQuestionToQuiz(quizId, questionId)));
             toast({ title: "نجاح", description: `تمت إضافة ${selectedQuestions.length} أسئلة بنجاح.` });
-            setDialogOpen(false);
+            setAddFromBankDialogOpen(false);
             setSelectedQuestions([]);
             fetchPageData(); // Refresh the data
         } catch (error) {
@@ -101,6 +103,27 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
             setIsSaving(false);
         }
     }
+
+    const handleCreateAndAddQuestion = async (newQuestionData: Omit<Question, 'id'>) => {
+        setIsSaving(true);
+        try {
+            // 1. Add question to the main question bank
+            const newQuestionId = await addQuestion(newQuestionData);
+            
+            // 2. Add the newly created question to the current quiz
+            await addQuestionToQuiz(quizId, newQuestionId);
+
+            toast({ title: "نجاح", description: "تم إنشاء السؤال وإضافته للاختبار بنجاح." });
+            setCreateAndAddDialogOpen(false);
+            fetchPageData(); // Refresh the data
+        } catch (error) {
+            console.error(error);
+            toast({ title: "خطأ", description: "فشل في إنشاء وإضافة السؤال.", variant: "destructive" });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
 
     const handleRemoveQuestion = async (questionId: string) => {
          if (!window.confirm("هل أنت متأكد من أنك تريد إزالة هذا السؤال من الاختبار؟")) return;
@@ -158,72 +181,87 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                         <CardTitle>أسئلة الاختبار</CardTitle>
                         <CardDescription>أضف أو أزل الأسئلة من هذا الاختبار.</CardDescription>
                     </div>
-                     <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" /> أضف سؤالاً من البنك
+                    <div className="flex gap-2">
+                        <QuestionFormDialog
+                            open={isCreateAndAddDialogOpen}
+                            onOpenChange={setCreateAndAddDialogOpen}
+                            onSave={handleCreateAndAddQuestion}
+                            isSaving={isSaving}
+                            chapterId={chapterId!}
+                            lessonId={lessonId!}
+                        >
+                            <Button variant="outline">
+                                <PlusCircle className="mr-2 h-4 w-4" /> إنشاء وإضافة سؤال
                             </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
-                            <DialogHeader>
-                                <DialogTitle>إضافة أسئلة من بنك الأسئلة</DialogTitle>
-                                <DialogDescription>
-                                    حدد الأسئلة التي ترغب في إضافتها إلى هذا الاختبار. الأسئلة المضافة بالفعل لا تظهر في هذه القائمة.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="flex-1 overflow-y-auto pr-6 -mr-6">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead className="w-[50px]"></TableHead>
-                                            <TableHead>نص السؤال</TableHead>
-                                            <TableHead>الفصل / الدرس</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {availableQuestions.length > 0 ? (
-                                            availableQuestions.map((q) => (
-                                                <TableRow key={q.id} className="cursor-pointer" onClick={() => {
-                                                    const newSelection = selectedQuestions.includes(q.id)
-                                                        ? selectedQuestions.filter(id => id !== q.id)
-                                                        : [...selectedQuestions, q.id];
-                                                    setSelectedQuestions(newSelection);
-                                                }}>
-                                                    <TableCell>
-                                                        <Checkbox checked={selectedQuestions.includes(q.id)} />
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <div className='flex items-start gap-2'>
-                                                            {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={40} height={40} className="rounded-md object-contain" />}
-                                                            <span className="font-medium">{q.text}</span>
-                                                        </div>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <div className="text-xs text-muted-foreground">
-                                                            <div>{q.chapterTitle}</div>
-                                                            <div>{q.lessonTitle}</div>
-                                                        </div>
+                        </QuestionFormDialog>
+
+                         <Dialog open={isAddFromBankDialogOpen} onOpenChange={setAddFromBankDialogOpen}>
+                            <DialogTrigger asChild>
+                                <Button>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> أضف من البنك
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+                                <DialogHeader>
+                                    <DialogTitle>إضافة أسئلة من بنك الأسئلة</DialogTitle>
+                                    <DialogDescription>
+                                        حدد الأسئلة التي ترغب في إضافتها إلى هذا الاختبار. الأسئلة المضافة بالفعل لا تظهر في هذه القائمة.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="flex-1 overflow-y-auto pr-6 -mr-6">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-[50px]"></TableHead>
+                                                <TableHead>نص السؤال</TableHead>
+                                                <TableHead>الفصل / الدرس</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {availableQuestions.length > 0 ? (
+                                                availableQuestions.map((q) => (
+                                                    <TableRow key={q.id} className="cursor-pointer" onClick={() => {
+                                                        const newSelection = selectedQuestions.includes(q.id)
+                                                            ? selectedQuestions.filter(id => id !== q.id)
+                                                            : [...selectedQuestions, q.id];
+                                                        setSelectedQuestions(newSelection);
+                                                    }}>
+                                                        <TableCell>
+                                                            <Checkbox checked={selectedQuestions.includes(q.id)} />
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <div className='flex items-start gap-2'>
+                                                                {q.imageUrl && <Image src={q.imageUrl} alt="صورة السؤال" width={40} height={40} className="rounded-md object-contain" />}
+                                                                <span className="font-medium">{q.text}</span>
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <div className="text-xs text-muted-foreground">
+                                                                <div>{q.chapterTitle}</div>
+                                                                <div>{q.lessonTitle}</div>
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            ) : (
+                                                <TableRow>
+                                                    <TableCell colSpan={3} className="text-center h-24">
+                                                        لا توجد أسئلة متاحة في بنك الأسئلة لإضافتها.
                                                     </TableCell>
                                                 </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={3} className="text-center h-24">
-                                                    لا توجد أسئلة متاحة في بنك الأسئلة لإضافتها.
-                                                </TableCell>
-                                            </TableRow>
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                            <DialogFooter>
-                                <Button type="button" onClick={handleAddQuestions} disabled={isSaving || selectedQuestions.length === 0}>
-                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    إضافة ({selectedQuestions.length}) أسئلة
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                     </Dialog>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                                <DialogFooter>
+                                    <Button type="button" onClick={handleAddQuestionsFromBank} disabled={isSaving || selectedQuestions.length === 0}>
+                                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        إضافة ({selectedQuestions.length}) أسئلة
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                         </Dialog>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     {quizQuestions.length > 0 ? (
@@ -256,7 +294,7 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
                             <Info className="h-12 w-12 text-muted-foreground" />
                             <h3 className="mt-4 text-lg font-semibold">لا توجد أسئلة في هذا الاختبار بعد</h3>
                             <p className="mt-2 text-sm text-muted-foreground">
-                                ابدأ بإضافة أسئلة من بنك الأسئلة الخاص بك.
+                                ابدأ بإضافة أسئلة من بنك الأسئلة أو قم بإنشاء سؤال جديد.
                             </p>
                         </div>
                     )}
@@ -265,3 +303,5 @@ export default function ManageQuizPage({ params }: { params: { quizId: string } 
         </div>
     )
 }
+
+    
