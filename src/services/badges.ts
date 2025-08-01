@@ -22,7 +22,7 @@ export interface Badge {
   createdAt: Timestamp;
 }
 
-interface NewBadgeData {
+export interface NewBadgeData {
     name: string;
     description: string;
     imageFile: File;
@@ -75,5 +75,3 @@ export const getBadges = async (): Promise<Badge[]> => {
     ...doc.data(),
   })) as Badge[];
 };
-
-    
