@@ -13,6 +13,8 @@ const getTitle = (pathname: string) => {
   if (pathname.startsWith('/admin/questions')) return 'بنك الأسئلة';
   if (pathname.startsWith('/admin/quizzes')) return 'إدارة الاختبارات';
   if (pathname.startsWith('/admin/badges')) return 'إدارة الشارات';
+  if (pathname.startsWith('/admin/leaderboard')) return 'لوحة الصدارة';
+  if (pathname.startsWith('/admin/schedule')) return 'الجدول الزمني';
   return 'BioMina';
 };
 
