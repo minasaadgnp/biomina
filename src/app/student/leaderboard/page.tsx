@@ -42,13 +42,47 @@ export default function StudentLeaderboardPage() {
 
     const { toast } = useToast();
 
-    const calculateLeaderboards = useCallback((students: Student[], attempts: QuizAttempt[]) => {
-        const studentMap = new Map(students.map(s => [s.id!, s]));
-        setStudentsMap(studentMap);
-        setAllAttempts(attempts);
+    // Fetch all data on component mount
+    useEffect(() => {
+        const fetchData = async () => {
+            setLoading(true);
+            try {
+                const [studentsData, attemptsData, quizzesData] = await Promise.all([
+                    getStudents(),
+                    getAllAttempts(),
+                    getAllQuizzes(),
+                ]);
+                
+                setStudentsMap(new Map(studentsData.map(s => [s.id!, s])));
+                setAllAttempts(attemptsData);
+                setAllQuizzes(quizzesData);
+
+                 const studentCompletedQuizzes = attemptsData.filter(a => a.studentId === CURRENT_STUDENT_ID);
+                 if (studentCompletedQuizzes.length > 0) {
+                    setSelectedQuizId(studentCompletedQuizzes[0].quizId);
+                 } else if (quizzesData.length > 0) {
+                    setSelectedQuizId(quizzesData[0].id);
+                 }
+
+            } catch (error) {
+                console.error(error);
+                toast({ title: 'خطأ', description: 'فشل في تحميل بيانات لوحة الصدارة.', variant: 'destructive' });
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, [toast]);
+    
+    // Calculate overall leaderboard
+    useEffect(() => {
+        if (!studentsMap.size || allAttempts.length === 0) {
+            if (!loading) setOverallLeaderboard([]);
+            return;
+        }
 
         const studentStats: Record<string, { totalScore: number, count: number }> = {};
-        attempts.forEach(attempt => {
+        allAttempts.forEach(attempt => {
             if (!studentStats[attempt.studentId]) {
                 studentStats[attempt.studentId] = { totalScore: 0, count: 0 };
             }
@@ -57,7 +91,7 @@ export default function StudentLeaderboardPage() {
         });
 
         const rankedStudents = Object.keys(studentStats).map(studentId => {
-            const student = studentMap.get(studentId);
+            const student = studentsMap.get(studentId);
             return {
                 studentId,
                 name: student?.name || 'طالب غير معروف',
@@ -69,10 +103,16 @@ export default function StudentLeaderboardPage() {
         
         setOverallLeaderboard(rankedStudents.map((s, i) => ({ ...s, rank: i + 1 })));
 
-    }, []);
+    }, [studentsMap, allAttempts, loading]);
+    
+    // Calculate quiz-specific leaderboard
+    useEffect(() => {
+        if (!selectedQuizId || !studentsMap.size) {
+            if (!loading) setQuizLeaderboard([]);
+            return;
+        }
 
-    const calculateQuizLeaderboard = useCallback((quizId: string) => {
-        const filteredAttempts = allAttempts.filter(a => a.quizId === quizId);
+        const filteredAttempts = allAttempts.filter(a => a.quizId === selectedQuizId);
         const sortedAttempts = filteredAttempts.sort((a, b) => b.score - a.score);
         
         const leaderboard = sortedAttempts.map((attempt, index) => {
@@ -87,43 +127,7 @@ export default function StudentLeaderboardPage() {
         });
         setQuizLeaderboard(leaderboard);
 
-    }, [allAttempts, studentsMap]);
-
-    const fetchData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [students, attempts, quizzes] = await Promise.all([
-                getStudents(),
-                getAllAttempts(),
-                getAllQuizzes(),
-            ]);
-            setAllQuizzes(quizzes);
-            calculateLeaderboards(students, attempts);
-            const studentCompletedQuizzes = attempts.filter(a => a.studentId === CURRENT_STUDENT_ID);
-            if (studentCompletedQuizzes.length > 0) {
-                 setSelectedQuizId(studentCompletedQuizzes[0].quizId);
-                 calculateQuizLeaderboard(studentCompletedQuizzes[0].quizId);
-            } else if (quizzes.length > 0) {
-                setSelectedQuizId(quizzes[0].id);
-                calculateQuizLeaderboard(quizzes[0].id);
-            }
-        } catch (error) {
-            console.error(error);
-            toast({ title: 'خطأ', description: 'فشل في تحميل بيانات لوحة الصدارة.', variant: 'destructive' });
-        } finally {
-            setLoading(false);
-        }
-    }, [toast, calculateLeaderboards, calculateQuizLeaderboard]);
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
-    
-    useEffect(() => {
-        if(selectedQuizId){
-            calculateQuizLeaderboard(selectedQuizId);
-        }
-    }, [selectedQuizId, calculateQuizLeaderboard]);
+    }, [selectedQuizId, studentsMap, allAttempts, loading]);
 
 
     const getRankColor = (rank: number) => {
@@ -163,8 +167,8 @@ export default function StudentLeaderboardPage() {
                                     <TableRow>
                                         <TableHead className="w-[80px] text-right">الترتيب</TableHead>
                                         <TableHead>الطالب</TableHead>
-                                        <TableHead className="text-center">متوسط الدرجة</TableHead>
-                                        <TableHead className="text-center">الاختبارات المكتملة</TableHead>
+                                        <TableHead className="text-right">متوسط الدرجة</TableHead>
+                                        <TableHead className="text-right">الاختبارات المكتملة</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -172,8 +176,8 @@ export default function StudentLeaderboardPage() {
                                         <TableRow key={student.studentId} className={student.studentId === CURRENT_STUDENT_ID ? 'bg-primary/10' : ''}>
                                             <TableCell>
                                                 <div className="flex items-center justify-end gap-2 font-bold text-lg">
-                                                    <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
                                                     <span>{student.rank}</span>
+                                                    <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
                                                 </div>
                                             </TableCell>
                                             <TableCell>
@@ -185,8 +189,8 @@ export default function StudentLeaderboardPage() {
                                                     <span className="font-medium">{student.name}</span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-center font-semibold text-lg">{student.averageScore}%</TableCell>
-                                            <TableCell className="text-center text-muted-foreground">{student.quizzesCompleted}</TableCell>
+                                            <TableCell className="text-right font-semibold text-lg">{student.averageScore}%</TableCell>
+                                            <TableCell className="text-right text-muted-foreground">{student.quizzesCompleted}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -201,7 +205,7 @@ export default function StudentLeaderboardPage() {
                              <CardTitle>ترتيب اختبار محدد</CardTitle>
                              <CardDescription>اختر اختبارًا لعرض لوحة الصدارة الخاصة به.</CardDescription>
                              <div className="pt-2">
-                                <Select value={selectedQuizId} onValueChange={setSelectedQuizId}>
+                                <Select value={selectedQuizId} onValueChange={setSelectedQuizId} dir="rtl">
                                     <SelectTrigger className="w-full md:w-[300px]">
                                         <SelectValue placeholder="اختر اختباراً" />
                                     </SelectTrigger>
@@ -220,7 +224,7 @@ export default function StudentLeaderboardPage() {
                                     <TableRow>
                                         <TableHead className="w-[80px] text-right">الترتيب</TableHead>
                                         <TableHead>الطالب</TableHead>
-                                        <TableHead className="text-center">الدرجة</TableHead>
+                                        <TableHead className="text-right">الدرجة</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -228,8 +232,8 @@ export default function StudentLeaderboardPage() {
                                          <TableRow key={student.studentId} className={student.studentId === CURRENT_STUDENT_ID ? 'bg-primary/10' : ''}>
                                              <TableCell>
                                                 <div className="flex items-center justify-end gap-2 font-bold text-lg">
-                                                    <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
                                                     <span>{student.rank}</span>
+                                                    <Trophy className={`w-5 h-5 ${getRankColor(student.rank)}`} />
                                                 </div>
                                             </TableCell>
                                             <TableCell>
@@ -241,7 +245,7 @@ export default function StudentLeaderboardPage() {
                                                     <span className="font-medium">{student.name}</span>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-center font-semibold text-lg">{student.score}%</TableCell>
+                                            <TableCell className="text-right font-semibold text-lg">{student.score}%</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -255,3 +259,5 @@ export default function StudentLeaderboardPage() {
         </div>
     );
 }
+
+    
