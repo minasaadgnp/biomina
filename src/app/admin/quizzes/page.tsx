@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
@@ -17,11 +18,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, ListTree, Trash2, Loader2, Info } from 'lucide-react';
+import { MoreHorizontal, ListTree, Trash2, Loader2, Info, FileDown } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { format, isPast } from 'date-fns';
 import { getAllQuizzes, deleteQuizAndRefs, QuizWithContext } from '@/services/curriculum';
+import { getQuizQuestions } from '@/services/quiz-questions';
+import { exportQuizToPdf } from '@/services/pdf';
 
 export default function QuizzesPage() {
   const [quizzes, setQuizzes] = useState<QuizWithContext[]>([]);
@@ -67,6 +70,25 @@ export default function QuizzesPage() {
         });
     }
   }
+
+  const handleExport = async (quiz: QuizWithContext) => {
+    try {
+      toast({ title: 'جاري التصدير...', description: 'يتم الآن إعداد ملف PDF.' });
+      const questions = await getQuizQuestions(quiz.id);
+      if (questions.length === 0) {
+        toast({ title: 'خطأ', description: 'لا يمكن تصدير اختبار فارغ. الرجاء إضافة أسئلة أولاً.', variant: 'destructive'});
+        return;
+      }
+      await exportQuizToPdf(quiz, questions);
+    } catch (error) {
+      console.error('Failed to export quiz to PDF:', error);
+      toast({
+        title: 'خطأ في التصدير',
+        description: 'حدث خطأ أثناء محاولة إنشاء ملف PDF.',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const getStatus = (quiz: QuizWithContext): { text: string; variant: "default" | "secondary" | "outline" | "destructive" } => {
     if (!quiz.dueDate) return { text: 'مسودة', variant: 'outline' };
@@ -148,6 +170,9 @@ export default function QuizzesPage() {
                         <Link href={`/admin/quizzes/${quiz.id}?chapterId=${quiz.chapterId}&lessonId=${quiz.lessonId}`}>
                           <ListTree className="mr-2 h-4 w-4" /> إدارة الأسئلة
                         </Link>
+                      </DropdownMenuItem>
+                       <DropdownMenuItem onClick={() => handleExport(quiz)}>
+                        <FileDown className="mr-2 h-4 w-4" /> تصدير PDF
                       </DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(quiz)}>
                         <Trash2 className="mr-2 h-4 w-4" /> حذف
