@@ -121,6 +121,7 @@ export default function BadgesPage() {
             imageFile: newBadge.imageFile,
         };
 
+        // Only include linkedQuizId if it's a non-empty string
         if (newBadge.linkedQuizId) {
             badgeData.linkedQuizId = newBadge.linkedQuizId;
         }
@@ -219,7 +220,7 @@ export default function BadgesPage() {
                             </div>
                         ) : (
                         <>
-                            <SelectItem value="null">بلا اختبار</SelectItem>
+                            <SelectItem value="">بلا اختبار</SelectItem>
                             <SelectItem value="perfect_streak_3">سلسلة 3 درجات كاملة</SelectItem>
                             {allQuizzes.map(quiz => (
                                 <SelectItem key={quiz.id} value={quiz.id}>{quiz.title}</SelectItem>

@@ -18,7 +18,7 @@ export interface Badge {
   name: string;
   description: string;
   imageUrl: string;
-  linkedQuizId?: string | null;
+  linkedQuizId?: string;
   createdAt: Timestamp;
 }
 
@@ -26,7 +26,7 @@ export interface NewBadgeData {
     name: string;
     description: string;
     imageFile: File;
-    linkedQuizId?: string | null;
+    linkedQuizId?: string;
 }
 
 /**
@@ -57,6 +57,7 @@ export const addBadge = async (data: NewBadgeData): Promise<void> => {
     createdAt: serverTimestamp(),
   };
 
+  // Only include linkedQuizId if it's a non-empty string
   if (data.linkedQuizId) {
     badgeData.linkedQuizId = data.linkedQuizId;
   }
