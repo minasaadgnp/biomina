@@ -3,10 +3,20 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock, Calendar as CalendarIcon, Loader2, Info } from 'lucide-react';
+import { Clock, Calendar as CalendarIcon, Loader2, Info, Repeat } from 'lucide-react';
 import { format } from 'date-fns';
 import { getAppointments, Appointment } from '@/services/schedule';
 import { useToast } from '@/hooks/use-toast';
+
+const weekDays = [
+  { value: 0, label: 'الأحد' },
+  { value: 1, label: 'الاثنين' },
+  { value: 2, label: 'الثلاثاء' },
+  { value: 3, label: 'الأربعاء' },
+  { value: 4, label: 'الخميس' },
+  { value: 5, label: 'الجمعة' },
+  { value: 6, label: 'السبت' },
+];
 
 export default function StudentSchedulePage() {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -43,7 +53,7 @@ export default function StudentSchedulePage() {
                         المواعيد القادمة
                     </CardTitle>
                     <CardDescription>
-                        قائمة بجميع الحصص والمواعيد القادمة.
+                        قائمة بجميع الحصص والمواعيد القادمة (لمرة واحدة أو متكررة).
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -57,10 +67,17 @@ export default function StudentSchedulePage() {
                             <div key={app.id} className="rounded-lg border bg-card-foreground/5 p-4">
                                 <p className="font-semibold text-lg">{app.title}</p>
                                 <div className="flex items-center gap-6 text-sm text-muted-foreground mt-2">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarIcon className="h-4 w-4" /> 
-                                        <span>{format(app.date instanceof Date ? app.date : (app.date as any).toDate(), 'PPP')}</span>
-                                    </div>
+                                     {app.isRecurring ? (
+                                        <div className="flex items-center gap-2">
+                                            <Repeat className="h-4 w-4" />
+                                            <span>كل يوم {weekDays.find(d => d.value === app.dayOfWeek)?.label}</span>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2">
+                                            <CalendarIcon className="h-4 w-4" /> 
+                                            <span>{format(app.date instanceof Date ? app.date : (app.date as any).toDate(), 'PPP')}</span>
+                                        </div>
+                                    )}
                                     <div className="flex items-center gap-2">
                                         <Clock className="h-4 w-4" /> 
                                         <span>{app.startTime} - {app.endTime}</span>
