@@ -1,6 +1,7 @@
 
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Accordion,
   AccordionContent,
@@ -9,7 +10,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { Edit, FileText, GripVertical, PlusCircle, Trash2, Loader2, ListTree } from 'lucide-react';
 import { Chapter, Lesson, Quiz, getCurriculum, addChapter, deleteChapter, updateChapter, addLesson, deleteLesson, updateLesson, addQuiz, deleteQuiz, updateQuiz } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -250,10 +251,17 @@ export default function CurriculumPage() {
                                             <li key={quiz.id} className="flex items-center justify-between rounded-md border p-3">
                                                 <div className="flex items-center gap-3">
                                                     <FileText className="h-4 w-4 text-primary" />
-                                                    <span className='text-sm'>{quiz.title}</span>
+                                                     <Link href={`/admin/quizzes/${quiz.id}?chapterId=${chapter.id}&lessonId=${lesson.id}`} className="text-sm hover:underline">
+                                                        {quiz.title}
+                                                    </Link>
                                                 </div>
                                                 <div className="flex items-center gap-2">
-                                                    <Button variant="ghost" size="sm" disabled>عرض النتائج</Button>
+                                                    <Button variant="ghost" size="sm" asChild>
+                                                      <Link href={`/admin/quizzes/${quiz.id}?chapterId=${chapter.id}&lessonId=${lesson.id}`}>
+                                                        <ListTree className="mr-2 h-4 w-4"/>
+                                                        إدارة الأسئلة
+                                                      </Link>
+                                                    </Button>
                                                     <Button variant="ghost" size="icon" onClick={() => chapter.id && lesson.id && openEditQuizDialog(chapter.id, lesson.id, quiz)}><Edit className="h-4 w-4" /></Button>
                                                     <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => chapter.id && lesson.id && quiz.id && handleDeleteQuiz(chapter.id, lesson.id, quiz.id)}><Trash2 className="h-4 w-4" /></Button>
                                                 </div>
@@ -341,5 +349,3 @@ export default function CurriculumPage() {
     </div>
   );
 }
-
-    
