@@ -1,26 +1,33 @@
 'use client';
 
-import { db } from '@/lib/firebase';
+import { db, storage } from '@/lib/firebase';
 import {
   collection,
   addDoc,
   getDocs,
   query,
   doc,
-  getDoc,
+  deleteDoc,
+  updateDoc,
   orderBy,
   serverTimestamp,
   Timestamp,
-  collectionGroup,
 } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 
 // Data Structures
+export interface Choice {
+  type: 'text' | 'image';
+  value: string;
+}
+
 export interface Question {
   id: string;
   chapterId: string;
   lessonId: string;
   text: string;
-  choices: string[];
+  imageUrl?: string;
+  choices: Choice[];
   answer: string;
   explanation?: string;
   createdAt?: Timestamp;
@@ -38,16 +45,40 @@ export interface QuestionGroup {
     lessons: LessonWithQuestions[];
 }
 
+// --- Image Upload ---
+export const uploadImage = async (file: File): Promise<string> => {
+    const storageRef = ref(storage, `questions/${Date.now()}_${file.name}`);
+    const snapshot = await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(snapshot.ref);
+    return downloadURL;
+};
 
 // --- Question Operations ---
 
-export const addQuestion = async (question: Omit<Question, 'id'>): Promise<void> => {
+export const addQuestion = async (question: Omit<Question, 'id'>): Promise<string> => {
   const questionsRef = collection(db, 'questions');
-  await addDoc(questionsRef, {
+  const docRef = await addDoc(questionsRef, {
     ...question,
     createdAt: serverTimestamp(),
   });
+  return docRef.id;
 };
+
+export const updateQuestion = async (questionId: string, question: Partial<Omit<Question, 'id'>>): Promise<void> => {
+    const questionRef = doc(db, 'questions', questionId);
+    await updateDoc(questionRef, {
+        ...question,
+        updatedAt: serverTimestamp()
+    });
+};
+
+export const deleteQuestion = async (questionId: string): Promise<void> => {
+    // Note: This doesn't delete associated images from storage.
+    // A more robust solution would involve Cloud Functions to handle this.
+    const questionRef = doc(db, 'questions', questionId);
+    await deleteDoc(questionRef);
+}
+
 
 // --- Data Fetching ---
 
@@ -55,15 +86,15 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
     // 1. Fetch all reference data (chapters, lessons) first
     const chaptersSnapshot = await getDocs(query(collection(db, 'curriculum'), orderBy('createdAt', 'asc')));
     
-    const chaptersMap = new Map<string, { title: string }>();
-    const lessonsMap = new Map<string, { title: string, chapterId: string }>();
+    const chaptersMap = new Map<string, { title: string, lessons: Map<string, { title: string }> }>();
 
     for (const chapterDoc of chaptersSnapshot.docs) {
-        chaptersMap.set(chapterDoc.id, { title: chapterDoc.data().title });
+        const lessonsMap = new Map<string, { title: string }>();
         const lessonsSnapshot = await getDocs(query(collection(chapterDoc.ref, 'lessons'), orderBy('createdAt', 'asc')));
         lessonsSnapshot.forEach(lessonDoc => {
-            lessonsMap.set(lessonDoc.id, { title: lessonDoc.data().title, chapterId: chapterDoc.id });
+            lessonsMap.set(lessonDoc.id, { title: lessonDoc.data().title });
         });
+        chaptersMap.set(chapterDoc.id, { title: chapterDoc.data().title, lessons: lessonsMap });
     }
 
     // 2. Fetch all questions
@@ -94,8 +125,8 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
             };
         }
 
-        const lessonInfo = lessonsMap.get(lessonId);
-        if (!lessonInfo || lessonInfo.chapterId !== chapterId) continue; // Skip questions with no matching lesson in this chapter
+        const lessonInfo = chapterInfo.lessons.get(lessonId);
+        if (!lessonInfo) continue; // Skip questions with no matching lesson in this chapter
 
         // Ensure lesson group exists within the chapter
         let lessonGroup = grouped[chapterId].lessons.find(l => l.lessonId === lessonId);
@@ -115,7 +146,7 @@ export const getQuestions = async (): Promise<QuestionGroup[]> => {
     // Convert the record object to an array and sort chapters based on the original order
     const result = Array.from(chaptersMap.keys())
         .map(chapterId => grouped[chapterId])
-        .filter(group => group && group.lessons.length > 0); // Only return chapters that have questions
+        .filter(group => group && group.lessons.length > 0); 
         
     return result;
 };
