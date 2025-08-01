@@ -8,6 +8,7 @@ import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
 import { useToast } from '@/hooks/use-toast';
 import { format, isPast } from 'date-fns';
 import { getQuizQuestions } from '@/services/quiz-questions';
+import Link from 'next/link';
 
 
 interface QuizWithQuestionCount extends QuizWithContext {
@@ -95,7 +96,9 @@ export default function StudentDashboardPage() {
                                 <div className='flex items-center gap-2'><CheckCircle className='w-4 h-4'/> ينتهي في: {format((quiz.dueDate as any).toDate(), 'PPP')}</div>
                             </CardContent>
                             <CardFooter>
-                                <Button>ابدأ الاختبار</Button>
+                                <Button asChild>
+                                    <Link href={`/student/quiz/${quiz.id}`}>ابدأ الاختبار</Link>
+                                </Button>
                             </CardFooter>
                         </Card>
                     ))

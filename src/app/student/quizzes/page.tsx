@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { getAllQuizzes, QuizWithContext } from '@/services/curriculum';
 import { getQuizQuestions } from '@/services/quiz-questions';
 import { isPast, format } from 'date-fns';
+import Link from 'next/link';
 
 interface QuizWithQuestionCount extends QuizWithContext {
     questionCount: number;
@@ -102,7 +103,9 @@ export default function StudentQuizzesPage() {
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button className="w-full">ابدأ الاختبار الآن</Button>
+                  <Button className="w-full" asChild>
+                     <Link href={`/student/quiz/${quiz.id}`}>ابدأ الاختبار الآن</Link>
+                  </Button>
                 </CardFooter>
               </Card>
             ))}
