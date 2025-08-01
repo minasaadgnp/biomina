@@ -1,15 +1,34 @@
+'use client';
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BioExamLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { LogOut, Bell } from 'lucide-react';
 import { StudentNav } from '@/components/student-nav';
+import { useToast } from '@/hooks/use-toast';
 
 export default function StudentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({ title: 'نجاح', description: 'تم تسجيل خروجك بنجاح.' });
+      router.push('/');
+    } catch (error) {
+      console.error('Error signing out: ', error);
+      toast({ title: 'خطأ', description: 'فشل في تسجيل الخروج.', variant: 'destructive' });
+    }
+  };
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -45,7 +64,7 @@ export default function StudentLayout({
                 <AvatarImage src="https://placehold.co/100x100.png?text=AF" alt="Student" data-ai-hint="female student" />
                 <AvatarFallback>AF</AvatarFallback>
             </Avatar>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" onClick={handleLogout}>
                 <LogOut className="size-5" />
             </Button>
            </div>
